@@ -1,4 +1,4 @@
-const CACHE = "davis-today-v47.3-mwcfp82i";
+const CACHE = "davis-today-v47.4-mx3sirhj";
 const ASSETS = ["./", "./index.html", "./app.enc", "./manifest.webmanifest",
   "/davis-today/icon-180.png", "/davis-today/icon-192.png", "/davis-today/icon-512.png", "/davis-today/icon.svg"];
 
