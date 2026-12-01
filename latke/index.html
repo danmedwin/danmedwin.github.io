@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Latke Tefillah </title>
+<style>
+@font-face{font-family:Carlito;src:url(vendor/fonts/Carlito-400.woff2)}@font-face{font-family:Carlito;font-weight:700;src:url(vendor/fonts/Carlito-700.woff2)}
+@font-face{font-family:"David Libre";src:local("David Libre"),url(vendor/fonts/DavidLibre-Regular.ttf)}
+:root{--in:48px;--pt:calc(var(--in)/72)}html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}#stage{position:relative;overflow:hidden}#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.slide,#scrim{position:absolute;inset:0;opacity:0;transition:opacity .8s;pointer-events:none;color:#fff;font-family:Calibri,Carlito,Arial,sans-serif}
+.slide{text-shadow:0 0 calc(var(--pt)*12) rgba(2,14,40,.6),0 calc(var(--pt)*1.5) calc(var(--pt)*3) rgba(2,14,40,.7)}.on{opacity:1!important}
+#scrim{background:linear-gradient(180deg,rgba(0,20,70,.42),rgba(0,20,70,.3) 40%,transparent 56%,transparent 80%,rgba(0,16,64,.8))}
+.box{position:absolute;white-space:nowrap}.he{font-family:"David Libre",serif;direction:rtl;text-align:right}
+#hint,#fps{position:absolute;bottom:calc(var(--pt)*14);color:#fff;font:calc(var(--pt)*20) Calibri,Carlito,sans-serif;opacity:.85;text-shadow:0 1px 4px #000;pointer-events:none}
+#hint{left:calc(var(--in)*.45)}#fps{right:calc(var(--in)*.3);display:none}
+#scrim.tall{background:linear-gradient(180deg,rgba(0,20,70,.42),rgba(0,18,62,.46) 55%,rgba(0,16,56,.5) 82%,rgba(0,16,60,.78))}#scrim.kad{background:linear-gradient(180deg,transparent 78%,rgba(0,6,24,.55))}
+.hw{font-family:"David Libre",serif}.h-en{position:absolute;left:calc(var(--in)*.45);top:calc(var(--in)*.14);font-size:calc(var(--pt)*32);font-weight:700}.h-he{position:absolute;right:calc(var(--in)*.45);top:calc(var(--in)*.04);font-size:calc(var(--pt)*42)}
+.dots{position:absolute;left:0;right:0;top:calc(var(--in)*.2);text-align:center;font-size:calc(var(--pt)*22);letter-spacing:.2em}.box{white-space:normal}
+.tt{position:absolute;left:0;right:0;top:calc(var(--in)*.3);text-align:center}.t0{font-size:calc(var(--pt)*60);line-height:1.2;color:#B0E2E6;width:70%;margin:0 auto}.t1{font-size:calc(var(--pt)*92);font-weight:700;line-height:1.1}.t2{font-size:calc(var(--pt)*64);line-height:1.15}.close{top:calc(var(--in)*1.3)}
+.date{position:absolute;right:calc(var(--in)*.45);bottom:calc(var(--in)*.25);text-align:right;font-size:calc(var(--pt)*36);line-height:1.2}
+#menu{position:absolute;inset:6%;display:none;grid-template-columns:repeat(3,1fr);gap:.6em;align-content:center;background:rgba(5,30,70,.92);padding:3%;border-radius:1em;box-sizing:border-box}#menu.on{display:grid;opacity:1}#menu button{font:calc(var(--pt)*24) Calibri,Carlito,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:.4em;padding:.45em .7em;text-align:left;cursor:pointer}#menu button:hover,#menu .cur{background:#FFC843;color:#05305E}#menu i{opacity:.7;font-size:.75em}
+.still .slide,.still #scrim{transition:none}</style></head><body><div id="stage"><div id="scrim"></div>
+<div id="slides"></div><div id="hint">Click or → next &nbsp; ← back &nbsp; R replay &nbsp; M menu &nbsp; T text &nbsp; B / Shift+B brighter, dimmer &nbsp; F full screen &nbsp; P frame rate</div><div id="fps"></div><div id="menu"></div></div>
+<script src="vendor/three.min.js"></script><script src="slides.js?20"></script><script src="scene.js?18"></script></body></html>
