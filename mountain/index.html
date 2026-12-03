@@ -2152,7 +2152,7 @@ function enter(i, dir) {
     const moved = !walking && (pose.pos.distanceTo(cur.pos) > .5 || Math.abs(lerpAngle(cur.yaw, pose.aim.yaw, 1) - cur.yaw) > .02 || Math.abs(pose.aim.pitch - cur.pitch) > .02 || Math.abs(pose.zoom - cur.zoom) > .01);
     const go = dir > 0 && (moved || (opening && !walking)), after = s.k === 'slide' ? () => { showText(s.id, s.stop); showGuide(s); if (dir > 0) startMove(s); } : null;   // a turn, like an arrival, waits for a click so the guide can speak
     showText(s.k === 'slide' && (!go || s.flow) ? s.id : null, s.stop);   // flow (STAY 'turn'): the text comes up at once and the view turns behind it
-    if (go) glide = { pos0: cur.pos.clone(), y0: cur.yaw, p0: cur.pitch, z0: cur.zoom, to: pose, t: 0, then: after, dur: !moved ? .01 : Math.abs(pose.aim.pitch - cur.pitch) > .5 || pose.pos.distanceTo(cur.pos) > 14 ? 5 : 3.6 };   // not moved: only waiting for the eyes to open, then straight to the text
+    if (go) glide = { pos0: cur.pos.clone(), y0: cur.yaw, p0: cur.pitch, z0: cur.zoom, to: pose, t: 0, then: after, dur: !moved ? .01 : pose.pos.distanceTo(cur.pos) > 14 || (Math.abs(pose.aim.pitch - cur.pitch) > .5 && (pose.pos.distanceTo(cur.pos) > 3 || s.flow)) ? 5 : 3.6 };   // not moved: only waiting for the eyes to open, then straight to the text. A big tilt takes 5 s while walking or with the text up (K'dushah's look at the sky); turning where we stand (S'fatai to Avot) 3.6 s
     else { if (!walking) toPose(pose); if (dir <= 0 && s.k === 'slide') tod = s.tod; if (s.k === 'turn') post = after; if (dir > 0) startMove(s); }
   } else if (s.k === 'hold' || s.k === 'intro') {
     showText(null); todTarget = tod = STOPS[s.stop].tod[0]; toPose(s.pose); setMap(s.mi, s.mi, 0, true);
