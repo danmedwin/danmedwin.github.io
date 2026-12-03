@@ -972,10 +972,11 @@ let walkPace = +saved.walkPace || +DEF.walkPace || 10;               // Walking 
 let autoText = 'autoText' in saved ? !!saved.autoText : !!DEF.autoText;   // arriving at a stop, its first prayer comes up by itself: no click ("Text on arrival" in the Prayer List)
 const scriptEd = Object.assign({}, DEF.lines, saved.lines);          // script boxes reworded on screen: { "stop:tents": ["line", ...] }
 const cardOff = Object.assign({}, DEF.off, saved.off);                // script cards turned off, kept but not shown or printed: { "turn:gvurot": true }
-// Prayers that stay in the view of the prayer before them at their stop: no turn and no pause, the text goes straight on. G'vurot and
-// K'dushah stay with Avot (Dan, 12/3/2026: no stops between Avot, G'vurot and K'dushah). A preset or design can change it: stay: { gvurot: false }.
-// Turning on a prayer's own reading ("Reading: before G'vurot") brings its turn back with it, since that reading speaks of the turn.
-const STAY = Object.assign({ gvurot: true, kedushah: true }, DEF.stay);
+// No stop before these prayers (Dan, 12/3/2026: no stops between Avot, G'vurot and K'dushah). true = stay in the view of the prayer before,
+// so the text just goes on; "turn" = turn to the prayer's own view while its text is already up (K'dushah looks up at the sky: Dan, 12/3).
+// A preset or design can change it: stay: { gvurot: false }. Turning on the prayer's own reading ("Reading: before G'vurot") brings back
+// the usual turn and pause, since that reading speaks of the turn.
+const STAY = Object.assign({ gvurot: true, kedushah: 'turn' }, DEF.stay);
 const readers = Object.assign({}, DEF.readers, saved.readers);        // a reader's name typed on a walk's box: { "stop:tents": "Maya" }
 // Names typed on a walk's box before walks had a Guide field of their own: carried over as that walk's Guide ("walk:tents").
 for (const k in readers) if (k.indexOf('stop:') === 0 && !(('walk:' + k.slice(5)) in guides)) guides['walk:' + k.slice(5)] = readers[k];
@@ -1039,9 +1040,9 @@ function buildSteps() {
     lastPose = first;
     let prev = null;                                     // the view of the slide before, at this stop
     list.forEach((it, j) => {
-      const pose = prev && stays(r, it.p) ? prev : poseOf(j, it.p); prev = pose;   // a prayer that stays keeps the view before it (STAY)
+      const how = prev && stays(r, it.p), pose = how === true ? prev : poseOf(j, it.p); prev = pose;   // a prayer that stays keeps the view before it (STAY)
       if (it.first && hasTurn(r, it.p)) STEPS.push({ k: 'turn', stop: r.stop, mi: ri, pose, prayer: it.p });   // with the script on screen: turn, the guide speaks, a click brings the text. With it off, enter() passes straight through
-      STEPS.push({ k: 'slide', stop: r.stop, mi: ri, id: it.id, pose, prayer: it.p, first: it.first, tod: lerp(st.tod[0], st.tod[1], (j + 1) / n), drift: st.cross && j === n - 1 ? st.cross : null });   // drift: keep walking slowly while this text is up
+      STEPS.push({ k: 'slide', stop: r.stop, mi: ri, id: it.id, pose, prayer: it.p, first: it.first, tod: lerp(st.tod[0], st.tod[1], (j + 1) / n), drift: st.cross && j === n - 1 ? st.cross : null, flow: how === 'turn' });   // drift: keep walking slowly while this text is up. flow: the text is up while the view turns (its later slides too, if clicked on mid-turn)
       lastPose = pose;
     });
   });
@@ -1068,7 +1069,7 @@ const linesOf = list => (list || []).filter(l => typeof l === 'string' || !l.if 
 // A later prayer at a stop with its own lines in the script (the parts of the Amidah): printed as its own section. On screen the view turns and the text follows with no extra click.
 const turnOn = p => linesOf((SCRIPT.turns || {})[p.id]).length > 0 && !cardOff['turn:' + p.id];
 const hasTurn = (r, p) => r.prayers[0] !== p && turnOn(p);
-const stays = (r, p) => !!STAY[p.id] && r.prayers[0] !== p && !turnOn(p);   // keeps the view of the prayer before it: no turn, no pause
+const stays = (r, p) => (r.prayers[0] !== p && !turnOn(p) && STAY[p.id]) || false;   // no stop before it: true (keeps the view before) or 'turn' (STAY)
 // A prayer with a note of its own under "pops" in the script: the note comes up beside the prayer's text, pop-up style, not during the walk.
 const hasPop = p => linesOf((SCRIPT.pops || {})[p.id]).length > 0 && !cardOff['pop:' + p.id];
 // A pop-up note that is only there to be seen ("quiet" in the script): nobody reads it aloud, so it has no reader and no Guide field.
@@ -2150,7 +2151,7 @@ function enter(i, dir) {
     if (walking) stroll.on = true; else if (s.stroll) { stroll.on = false; stroll.p = 0; }
     const moved = !walking && (pose.pos.distanceTo(cur.pos) > .5 || Math.abs(lerpAngle(cur.yaw, pose.aim.yaw, 1) - cur.yaw) > .02 || Math.abs(pose.aim.pitch - cur.pitch) > .02 || Math.abs(pose.zoom - cur.zoom) > .01);
     const go = dir > 0 && (moved || (opening && !walking)), after = s.k === 'slide' ? () => { showText(s.id, s.stop); showGuide(s); if (dir > 0) startMove(s); } : null;   // a turn, like an arrival, waits for a click so the guide can speak
-    showText(s.k === 'slide' && !go ? s.id : null, s.stop);
+    showText(s.k === 'slide' && (!go || s.flow) ? s.id : null, s.stop);   // flow (STAY 'turn'): the text comes up at once and the view turns behind it
     if (go) glide = { pos0: cur.pos.clone(), y0: cur.yaw, p0: cur.pitch, z0: cur.zoom, to: pose, t: 0, then: after, dur: !moved ? .01 : Math.abs(pose.aim.pitch - cur.pitch) > .5 || pose.pos.distanceTo(cur.pos) > 14 ? 5 : 3.6 };   // not moved: only waiting for the eyes to open, then straight to the text
     else { if (!walking) toPose(pose); if (dir <= 0 && s.k === 'slide') tod = s.tod; if (s.k === 'turn') post = after; if (dir > 0) startMove(s); }
   } else if (s.k === 'hold' || s.k === 'intro') {
