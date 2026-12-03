@@ -14,6 +14,8 @@
 //           click walks on. (The pill on a stop's row in the Prayer List. The stop names are in build.py's MANIFEST.)
 //   moves   a prayer's move turned off: { shma: false };  moveAll: false turns every move off
 //   sheet   false = led without the school Google Sheet (no names to share; the ticks and readings stay as the preset has them)
+//   stay    prayers that keep the view of the prayer before them (no turn, no pause). Every service has { gvurot: true, kedushah: true }
+//           (index.html, STAY); { gvurot: false } brings G'vurot's turn back. Turning on a prayer's reading also brings its turn back.
 // Also allowed, as in a saved design: sel, langs, off, lines, guide, views, text, notes.
 //   base    true = this is the service at the plain address (.../mountain/), defaults.js just as it is. It only names that service;
 //           to change what it holds, change defaults.js. One preset has it.
@@ -39,6 +41,8 @@ window.PRESETS = {
   // Later on 11/18 Dan made it the service for 4th and 5th grades: the opening screen says so (subtitle); the menu and address stay "5th".
   // 11/19 ("5th grade - v3"): no Asher Yatzar; Halleluyah is Kol HaN'shamah only; the Welcome and the walk-to-the-stones cards are off
   // (Dan says those himself).
+  // 12/3/2026: no stops between Avot, G'vurot and K'dushah in any service (Dan), so the readings before G'vurot and K'dushah are off
+  // here too, as in the other services (they spoke of turning to a new view).
   "5th": {
     label: "5th Grade",
     subtitle: "4th & 5th Grades",     // Dan, 11/18: the service is now for 4th and 5th grades; the menu keeps "5th Grade" and the ?5th address
@@ -47,7 +51,7 @@ window.PRESETS = {
     mel: { modeh: "trad", mahtovu: "trad", elohai: "trad", psalm150: "kolhan", barchu: "trad", yotzeir: "trad",
            vahavta: "trad", michamocha: "trad", avot: "trad", oseh: "trad", song: "chaverim" },
     script: true,
-    off: { "turn:gvurot": false, "turn:kedushah": false, "pop:shma": false, "pop:vahavta": false, start: true, "stop:cairn": true },
+    off: { "pop:shma": false, "pop:vahavta": false, start: true, "stop:cairn": true },
     start: "woods",
     visit: { cairn: true },
     sheet: false
