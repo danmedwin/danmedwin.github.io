@@ -2,7 +2,8 @@
 // With the Hebrew hidden instead, the same lines sit beside the transliteration.
 // One entry per slide id; each list has exactly as many lines as the Hebrew column on that slide, "" for a blank line.
 // If a slide's Hebrew changes and the count no longer matches, that slide falls back to its ordinary translation, wrapped to fit.
-// Written by Claude 11/13/2026 from the slides' own translations, re-broken to follow the Hebrew line by line. Edit in any text editor.
+// Written by Claude 11/13/2026 from the slides' own translations, re-broken to follow the Hebrew line by line (K'dushah 2-4 redone 12/3/2026
+// for the full weekday K'dushah). Edit in any text editor.
 window.PARALLEL = {
   "s-modeh-1": [
     "I offer thanks to You,",
@@ -190,12 +191,22 @@ window.PARALLEL = {
     "is Adonai of all that exists!",
     "The whole earth is full of God’s glory.",
     "",
+    "Those facing them answer with a blessing:",
     "Blessed is Adonai’s glory, from God’s place."],
   "s-kedushah-3": [
+    "And in Your holy words",
+    "it is written:",
+    "",
     "Adonai will reign forever,",
     "your God, O Zion, for all generations.",
-    "Halleluyah!",
-    "",
+    "Halleluyah!"],
+  "s-kedushah-4": [
+    "We tell Your greatness in every generation,",
+    "and for all time",
+    "we will declare Your holiness.",
+    "Your praise, our God,",
+    "will never leave our mouths,",
+    "forever and ever.",
     "Blessed are You, Adonai,",
     "the holy God."],
   "s-oseh-1": [
