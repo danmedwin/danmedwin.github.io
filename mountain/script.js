@@ -93,7 +93,8 @@ window.SCRIPT = {
   // At the summit the view turns before each part of the Amidah. With the script on screen, the view turns and waits
   // for a click while a guide says these lines. With it off, the next prayer's text comes up by itself.
   // A card can also be turned off by itself ("Off" on its box; back on from the Prayer List). G'vurot and K'dushah start off, and with their
-  // cards off they stay in Avot's view: no turn and no pause between the three (Dan, 12/3/2026). Turning one on brings its turn back.
+  // cards off there is no pause between the three (Dan, 12/3/2026): G'vurot keeps Avot's view, and K'dushah's text comes up at once while
+  // the view tilts up to the sky. Turning one on brings its turn back.
   turns: {
     gvurot: [
       "Now we turn and look down at the last stretch of the climb, and the bridge we crossed.",

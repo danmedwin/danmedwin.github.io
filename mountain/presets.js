@@ -14,7 +14,8 @@
 //           click walks on. (The pill on a stop's row in the Prayer List. The stop names are in build.py's MANIFEST.)
 //   moves   a prayer's move turned off: { shma: false };  moveAll: false turns every move off
 //   sheet   false = led without the school Google Sheet (no names to share; the ticks and readings stay as the preset has them)
-//   stay    prayers that keep the view of the prayer before them (no turn, no pause). Every service has { gvurot: true, kedushah: true }
+//   stay    prayers with no stop before them. true = keep the view of the prayer before (no turn, no pause); "turn" = the text comes up at once
+//           while the view turns to the prayer's own (K'dushah looks up at the sky). Every service has { gvurot: true, kedushah: "turn" }
 //           (index.html, STAY); { gvurot: false } brings G'vurot's turn back. Turning on a prayer's reading also brings its turn back.
 // Also allowed, as in a saved design: sel, langs, off, lines, guide, views, text, notes.
 //   base    true = this is the service at the plain address (.../mountain/), defaults.js just as it is. It only names that service;
