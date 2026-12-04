@@ -162,7 +162,7 @@ function runTo(k, dip) { const key = k + dip * 10; if (key === runLast) return; 
 /* ---------- phases: the step whose arrival plays each animation, and how long it runs before the words appear ---------- */
 const at = (h, k = 0) => SL.findIndex(s => s.head.replace(/’/g, "'") === h && s.k === k);
 const PH = { potato: [at('Hanukkah Blessings'), 6.1], egg: [at('Candle Blessing'), 5.9], cup: [at('Kiddush'), 3.6], challah: [at('Hamotzi'), 1.6], onion: [at('Birthday Blessings'), 7.2], salt: [at("Ozi V'zimrat Yah"), 4], pepper: [at("Bar'chu"), 4], fry: [at("Sh'ma"), 5.6], flip: [at('Aleinu'), 3.4], serve: [at('Adon Olam'), 7.6], suf: [at('Closing'), 3.2] };
-const KAD = at("Mourner's Kaddish"), ANN = at('Announcements');
+const KAD = at("Mourner's Kaddish"), ANN = KAD + SL.filter(s => s.head === 'Mourner’s Kaddish').length;   /* ANN = first step after the Kaddish */
 const V = (x, y, z) => new T.Vector3(x, y, z), q1 = new T.Quaternion(), YUP = V(0, 1, 0), arc = (g, a, b, k, up) => { g.position.lerpVectors(a, b, k); g.position.y += Math.sin(k * Math.PI) * up; };
 const restY = (g, x, y, z) => { g.position.set(0, 0, 0); g.rotation.set(x, y, z); return .003 - lowest(g); }, RT = restY(eTop, .5, .2, 2.5), RB = restY(eBot, .35, .2, -.25);
 const EGGY = (() => { eTop.position.set(0, 0, 0); eBot.position.set(0, 0, 0); eTop.rotation.set(1.4, .2, -.9); eBot.rotation.copy(eTop.rotation); return .003 - Math.min(lowest(eTop), lowest(eBot)); })();
@@ -229,7 +229,7 @@ const esc = s => s.replace(/&/g, '&amp;'), holder = $('slides'); SL.forEach((s, 
 const phAt = {}; for (const k in PH) if (PH[k][0] >= 0) phAt[PH[k][0]] = PH[k][1]; else console.error('phase has no slide: ' + k);
 if (frozen) document.documentElement.classList.add('still'); if (Q.has('step')) step = +Q.get('step'); else if (/^#\d+$/.test(location.hash)) { step = cl(+location.hash.slice(1), 0, SL.length - 1); t0 = -99; }
 const el = () => frozen ? +Q.get('t') : clock - t0, playing = () => phAt[step] !== undefined && el() < phAt[step] && !skip;
-const tall = i => { const s = SL[i]; return s.lines >= 6 || ["Sh’ma", 'Priestly Blessing', 'Birthday Blessings'].includes(s.head); };
+const tall = i => { const s = SL[i]; return s.lines >= 6 || ["Sh’ma", 'Priestly Blessing', 'Birthday Blessings', 'Quarter Challenge'].includes(s.head); };
 let shown = -2; function ui() { const on = forceText !== null ? forceText : !playing(), want = on ? step : -1; if (want !== shown) { if (shown >= 0) $('s' + shown).classList.remove('on'); if (want >= 0) $('s' + want).classList.add('on'); shown = want; } const s = SL[step], words = on && s.html && s.head !== 'Closing' && s.head !== 'Leaders’ Welcome' && s.head !== 'Silent Prayer'; $('scrim').className = (words ? 'on ' : '') + (step >= KAD && step < ANN ? 'kad' : tall(step) ? 'tall' : ''); $('hint').style.display = step === 0 ? '' : 'none'; }
 function go(n, whole) { n = cl(n, 0, SL.length - 1); if (n === step && !whole) return; step = n; forceText = null; skip = !!whole; t0 = whole ? clock - 99 : clock; pose.still = pose.still2 = false; if (!frozen) history.replaceState(null, '', '#' + step); mark(); }
 const next = () => { if (playing()) { t0 = clock - phAt[step]; } else go(step + 1); }, back = () => go(step - 1, true);
