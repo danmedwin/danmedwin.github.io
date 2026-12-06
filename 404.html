@@ -12,13 +12,12 @@
 </style>
 <script>
   // Anything resembling "mensch" forwards to the Digital Mensches page.
-  if (/mensch/i.test(location.pathname)) {
-    location.replace("/digital-mensches/");
-  }
+  // Every other missing page forwards to the apps directory.
+  location.replace(/mensch/i.test(location.pathname) ? "/digital-mensches/" : "/apps/");
 </script>
 </head>
 <body>
   <h1>Page not found</h1>
-  <p>Looking for <a href="/digital-mensches/">Digital Mensches</a>? Or head back to <a href="/">techrabbi.org</a>.</p>
+  <p>Taking you to <a href="/apps/">all the apps</a>. You can also head back to <a href="/">techrabbi.org</a>.</p>
 </body>
 </html>

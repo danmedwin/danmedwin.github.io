@@ -1,5 +1,5 @@
 {
-  "version": "0.7.4",
+  "version": "0.7.5",
   "categories": [
     {
       "id": "jewish",
@@ -246,6 +246,17 @@
       "created": "2026-10-04",
       "updated": "2026-10-05",
       "note": "A snapshot as of October 4, 2026. It does not update on its own."
+    },
+    {
+      "id": "zoom",
+      "name": "Infinite Zoom Explorer",
+      "cat": "tools",
+      "url": "https://techrabbi.org/zoom/",
+      "repo": "danmedwin/zoom",
+      "desc": "Travel through fourteen scales of reality, from quarks to the whole observable universe, with a fact at every level and a Jewish text to match.",
+      "created": "2026-12-05",
+      "updated": "2026-12-06",
+      "note": "Drag to look around, tap anything to learn what it is, or press play to ride the whole scale."
     },
     {
       "id": "family-dinners",
