@@ -1,5 +1,5 @@
 {
-  "version": "0.7.5",
+  "version": "0.7.6",
   "categories": [
     {
       "id": "jewish",
@@ -113,6 +113,17 @@
       "desc": "Type a Hebrew root to see the words that grow from it, and tap any word's gematria to find other words with the same value.",
       "created": "2026-06-01",
       "updated": "2026-10-08"
+    },
+    {
+      "id": "mirror",
+      "name": "Hanukkah Magic Mirror",
+      "cat": "jewish",
+      "url": "https://techrabbi.org/mirror/",
+      "repo": "danmedwin/danmedwin.github.io",
+      "desc": "A green-screen mirror for Hanukkah programs. Kids step into seven Hanukkah scenes, catch falling gelt, wear a crown of lights, and take a photo home.",
+      "created": "2026-10-13",
+      "updated": "2026-12-06",
+      "note": "Made for a computer or tablet connected to a big screen, with or without a green screen. Works best in Chrome or Edge."
     },
     {
       "id": "glyphrush",
