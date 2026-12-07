@@ -39,6 +39,7 @@ const WAIT = {
   'glyphrush': 2500, 'threads': 2500, 'palimpsest': 22000, 'streams': 6000, 'mailbox-lab': 5000,
   'cosmic-drift': 5000, 'cosmic-workshop': 4000, 'latent-sky': 6000,
   'brief-constellations': 1800, 'every-next-word': 9000, 'call-and-response': 3600,
+  'mirror': 4500,
 };
 
 const WARMUPS = {
@@ -93,6 +94,13 @@ const WARMUPS = {
   },
   // The card links to ?demo, so shoot the sandbox rather than the sign-in card.
   'family-dinners': async (page) => { await sleep(5000); },
+  // No camera in headless Chrome, so start with the mirror's own test picture,
+  // then a scene with the crown and falling gelt.
+  'mirror': async (page) => {
+    await page.click('#startTest'); await sleep(1500);
+    await page.click('.tile[data-tile="lights"]'); await sleep(500);
+    await page.click('[data-magic="crown"]'); await page.click('[data-magic="gelt"]');
+  },
 };
 
 (async () => {
