@@ -1,0 +1,1838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hanukkah Magic Mirror</title>
+<meta name="description" content="A green-screen mirror for Hanukkah programs in schools and synagogues. Kids appear inside Hanukkah scenes with gelt, sparkles and hats, and you can take photos. Free, and it runs in the browser.">
+<link rel="canonical" href="https://techrabbi.org/mirror/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Crect x='26' y='30' width='12' height='26' rx='3' fill='%234f86e6'/%3E%3Cpath d='M32 6c8 10 10 15 10 19a10 10 0 0 1-20 0c0-4 2-9 10-19z' fill='%23F2B21B'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hanukkah Magic Mirror">
+<meta property="og:description" content="A green-screen mirror for Hanukkah programs in schools and synagogues. Kids appear inside Hanukkah scenes with gelt, sparkles and hats, and you can take photos. Free, and it runs in the browser.">
+<meta property="og:url" content="https://techrabbi.org/mirror/">
+<meta property="og:image" content="https://techrabbi.org/mirror/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* The mirror fills the screen. A row of big picture buttons sits along the bottom for kids to point at.
+   Grown-up setup slides in from the right. */
+:root{
+  --bg:#0b1020;
+  --bar:#121b33;
+  --card:#1c2848;
+  --line:#2c3b64;
+  --fg:#f5f7fc;
+  --muted:#a7b1cc;
+  --accent:#F2B21B;
+  --accent-ink:#231802;
+  --snap:#E5185E;
+  --snap-ink:#ffffff;
+  --good:#17979E;
+  --stripe:linear-gradient(90deg,#F2B21B,#F6D36B 30%,#7cc6f0 60%,#4f86e6);
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 var(--f-ui);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+#app{display:flex;flex-direction:column;height:100%}
+.stage-wrap{position:relative;flex:1;min-height:0;background:#000}
+#stage{display:block;width:100%;height:100%;object-fit:contain}
+body.idle .stage-wrap{cursor:none}
+
+/* Kid bar */
+.bar{position:relative;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 1vw;padding:13px 16px 10px;background:var(--bar)}
+.bar::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--stripe)}
+body.bar-hidden .bar{display:none}
+.grp{display:flex;align-items:flex-start;gap:.5vw}
+.sep{width:2px;align-self:stretch;margin-block:6px;background:var(--line);border-radius:2px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;cursor:pointer;color:var(--fg);transition:transform .15s}
+.pick canvas{display:block;border:4px solid transparent;box-shadow:0 3px 8px rgba(0,0,0,.45);transition:border-color .15s,box-shadow .15s}
+.pick span{font-weight:700;font-size:clamp(10px,.78vw,17px);line-height:1.1;white-space:nowrap}
+.pick:hover{transform:translateY(-2px)}
+.pick[aria-pressed="true"]{transform:translateY(-4px) scale(1.05)}
+.pick[aria-pressed="true"] canvas{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 22px var(--accent)}
+.pick[aria-pressed="true"] span{color:var(--accent)}
+.scene canvas{width:clamp(64px,5.6vw,170px);aspect-ratio:16/9;border-radius:12px;background:var(--card)}
+.magic canvas{width:clamp(44px,3.6vw,104px);aspect-ratio:1;border-radius:50%;background:var(--card)}
+.magic.off canvas{opacity:.45}
+.snap{width:clamp(64px,5vw,130px);aspect-ratio:1;border-radius:50%;background:var(--snap);color:var(--snap-ink);border:6px solid #fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.5);transition:transform .12s}
+.snap:hover{transform:scale(1.05)}
+.snap:active{transform:scale(.96)}
+.snap svg{width:48%;height:auto}
+.snap.busy{opacity:.6;pointer-events:none}
+.tools{display:flex;flex-direction:column;gap:6px}
+.tool{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.tool:hover{color:var(--fg);border-color:var(--muted)}
+.tool svg{width:20px;height:20px}
+.choose{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;cursor:pointer;color:var(--fg)}
+.choose i{display:grid;place-items:center;height:calc(clamp(64px,5.6vw,170px) * 9 / 16 + 8px);aspect-ratio:1;border-radius:14px;background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 8px rgba(0,0,0,.45);transition:transform .15s}
+.choose:hover i{transform:translateY(-2px)}
+.choose svg{width:58%;height:58%}
+.choose span{font-weight:700;font-size:clamp(10px,.78vw,17px);line-height:1.1}
+
+/* Home screen: pick a scene. Each tile has its own number and color, matching the printed cards. */
+.home{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#24376f,#0b1020 78%);overflow:auto}
+.home::before{content:"";flex:none;height:7px;background:var(--stripe)}
+.home-head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:2vh 2.4vw 1vh}
+.home-head h1{margin:0;font-weight:800;font-size:clamp(26px,min(4.2vw,7vh),76px);line-height:1.1;text-align:center;text-wrap:balance}
+.home-logo{justify-self:start;height:clamp(34px,6vh,68px);width:auto;background:#fff;border-radius:12px;padding:8px 14px}
+.home-tools{justify-self:end;display:flex;gap:8px}
+.home-grid{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:min(2.6vh,1.8vw);padding:1vh 2vw 3vh}
+.tile{--c:#F2B21B;position:relative;display:flex;flex-direction:column;width:min(22.4vw,calc((100vh - 230px) / 2 * 1.42));min-width:150px;padding:0;border:0;border-radius:22px;background:var(--c);color:#101626;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s}
+.tile canvas{display:block;width:calc(100% - 14px);margin:7px 7px 0;aspect-ratio:16/9;border-radius:16px 16px 6px 6px;background:var(--card)}
+.tile b{padding:.35em 0 .45em;font-size:clamp(17px,min(1.9vw,3.4vh),36px);font-weight:800;line-height:1.1}
+.tile em{position:absolute;left:-8px;top:-10px;display:grid;place-items:center;width:clamp(38px,3.5vw,66px);aspect-ratio:1;border-radius:50%;background:#fff;border:5px solid var(--c);font-style:normal;font-weight:800;font-size:clamp(19px,1.9vw,36px);color:#101626}
+.tile:hover,.tile:focus-visible{transform:scale(1.05);box-shadow:0 0 0 6px #fff,0 14px 34px rgba(0,0,0,.5);z-index:1;outline:none}
+.tile:active{transform:scale(.98)}
+.tile.dark{color:#fff}
+@media (max-width:760px){.tile{width:42vw}}
+.peek{position:fixed;right:16px;bottom:16px;z-index:15;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,28,.7);color:#fff;font-weight:600;cursor:pointer;opacity:0;transition:opacity .3s;pointer-events:none}
+body.bar-hidden:not(.idle) .peek{opacity:1;pointer-events:auto}
+
+/* Overlays on the mirror */
+.count{position:absolute;right:3.5%;top:46%;transform:translateY(-50%);width:min(26vh,19vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.92);color:var(--bg);display:grid;place-items:center;text-align:center;box-shadow:0 0 0 10px var(--accent),0 20px 60px rgba(0,0,0,.5);pointer-events:none}
+.count b{display:block;font-size:min(15vh,11vw);font-weight:800;line-height:1}
+.count small{display:block;font-size:min(2.4vh,1.7vw);font-weight:700;margin-top:-1vh}
+.count.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{transform:translateY(-50%) scale(.6);opacity:0}25%{transform:translateY(-50%) scale(1.06);opacity:1}100%{transform:translateY(-50%) scale(1)}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.shot{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.shot figure{margin:0;background:#fff;padding:1.2vh 1.2vh 5vh;border-radius:6px;box-shadow:0 24px 70px rgba(0,0,0,.6);transform:rotate(-2deg);animation:shotIn .45s ease-out;position:relative}
+.shot img{display:block;width:min(62vw,98vh);aspect-ratio:16/9;object-fit:cover}
+.shot figcaption{position:absolute;left:0;right:0;bottom:1.2vh;text-align:center;color:#1b2333;font-weight:800;font-size:min(3vh,2.2vw)}
+.shot.out figure{animation:shotOut .5s ease-in forwards}
+@keyframes shotIn{from{transform:rotate(-8deg) scale(.6);opacity:0}to{transform:rotate(-2deg) scale(1);opacity:1}}
+@keyframes shotOut{to{transform:translate(30vw,40vh) rotate(6deg) scale(.15);opacity:0}}
+
+/* Start screen */
+.start{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(ellipse at 50% 40%,rgba(30,44,90,.92),rgba(6,9,20,.97))}
+.start-card{text-align:center;max-width:680px;display:grid;gap:16px;justify-items:center;padding-block:12px}
+.start-q{color:var(--fg)!important;font-weight:700;font-size:21px!important;margin-top:6px!important}
+.start-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.big.alt{background:#fff;color:#14182b}
+.start-ai{max-width:520px;text-align:left;color:var(--fg);font-size:15px;align-items:flex-start}
+.start-ai input{margin-top:2px}
+.start-notes{display:grid;gap:10px;text-align:left;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:640px}
+.start-notes p{font-size:14.5px!important;line-height:1.45;text-wrap:pretty!important}
+.start-notes b{color:var(--fg)}
+.start-credit{font-size:14px!important}
+.start-credit a{color:var(--fg)}
+.start-mark{width:min(320px,70vw);height:auto;background:#fff;border-radius:16px;padding:14px 22px}
+.start h1{margin:0;font-size:clamp(30px,4.4vw,54px);font-weight:800;line-height:1.05;text-wrap:balance}
+.start p{margin:0;color:var(--muted);font-size:17px;text-wrap:balance}
+.big{font-size:20px;font-weight:700;padding:16px 30px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.big:hover{filter:brightness(1.06)}
+.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:15px}
+.start-err{color:#ffd2d2;background:rgba(229,72,77,.18);border:1px solid rgba(229,72,77,.5);padding:10px 14px;border-radius:10px;font-size:15px;max-width:520px}
+
+/* Grown-up setup */
+.setup{position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(410px,94vw);background:#121829;border-left:1px solid var(--line);overflow:auto;box-shadow:-20px 0 50px rgba(0,0,0,.45)}
+.setup-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 18px;background:#121829;border-bottom:1px solid var(--line)}
+.setup-head h2{margin:0;font-size:17px;font-weight:700;flex:1}
+.sec{padding:16px 18px 18px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.sec h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.field{display:grid;gap:6px;min-width:0}
+.field>label,.lbl{font-size:13px;color:var(--muted)}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) 50px;align-items:center;gap:10px}
+.row>label{font-size:13px;color:var(--muted)}
+.row output{font:12px ui-monospace,Menlo,monospace;text-align:right;font-variant-numeric:tabular-nums}
+.check{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent)}
+input[type=text],select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1020;min-width:0}
+input[type=color]{width:44px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#0b1020}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13.5px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn-accent{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;padding:8px 6px;border:0;border-right:1px solid var(--line);background:#0b1020;color:var(--muted);cursor:pointer;font-size:13.5px;font-weight:600}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.hint{margin:0;font-size:13px;color:var(--muted)}
+.status{font-size:13px;display:flex;align-items:center;gap:8px}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.status.ok::before{background:#46c27a}
+.status.wait::before{background:var(--accent)}
+.status.bad::before{background:#e5484d}
+.stack{display:grid;gap:12px}
+.previews{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.previews figure{margin:0;display:grid;gap:4px}
+.previews canvas{width:100%;aspect-ratio:16/9;border-radius:6px;background:#000;display:block}
+#pvRaw{cursor:crosshair}
+.previews figcaption{font-size:12px;color:var(--muted)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13.5px}
+.keys dd{margin:0;color:var(--muted)}
+kbd{font:600 12px ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
+
+.toast{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:50;background:#f4f6fa;color:#141a2a;font-weight:600;padding:11px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:min(560px,calc(100vw - 32px));width:max-content}
+.media{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="stage" width="1920" height="1080" aria-label="Magic mirror"></canvas>
+    <div class="count" id="count" hidden><div><b id="countNum">3</b><small>Say latkes!</small></div></div>
+    <div class="flash" id="flash"></div>
+    <div class="shot" id="shot" hidden><figure><img id="shotImg" alt="The photo you just took"><figcaption id="shotCap">Saved!</figcaption></figure></div>
+  </div>
+  <nav class="bar" id="bar" aria-label="Mirror controls">
+    <button class="choose" id="btnHome" type="button" title="Choose a scene (P)"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></i><span>Choose</span></button>
+    <div class="grp" id="sceneGrp" role="group" aria-label="Scenes"></div>
+    <div class="sep" aria-hidden="true"></div>
+    <div class="grp" id="magicGrp" role="group" aria-label="Magic"></div>
+    <div class="sep" aria-hidden="true"></div>
+    <button class="snap" id="snap" type="button" aria-label="Take a photo (Space)">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M17.6 7h12.8l3 5H40a5 5 0 0 1 5 5v19a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5h6.6zM24 16a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 4a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/></svg>
+    </button>
+    <div class="tools">
+      <button class="tool" id="btnFull" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="tool" id="btnHide" type="button" title="Hide the buttons (H)" aria-label="Hide the buttons"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 9l6 6 6-6"/></svg></button>
+      <button class="tool" id="btnSetup" type="button" title="Grown-up setup (S)" aria-label="Grown-up setup"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 0 1-2.2 1.3L14.5 21h-4l-.4-2.3a7.6 7.6 0 0 1-2.2-1.3l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 0 1 0-3L4 9.3l2-3.4 1.9.7a7.6 7.6 0 0 1 2.2-1.3L10.5 3h4l.4 2.3a7.6 7.6 0 0 1 2.2 1.3l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 0 1 0 3z"/></svg></button>
+    </div>
+  </nav>
+</div>
+<button class="peek" id="peek" type="button">Show buttons</button>
+
+<section class="home" id="home" hidden aria-label="Choose a scene">
+  <div class="home-head">
+    <img class="home-logo" id="homeLogo" alt="">
+    <h1>Where do you want to go?</h1>
+    <div class="home-tools">
+      <button class="tool" id="homeFull" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </div>
+  <div class="home-grid" id="homeGrid"></div>
+</section>
+
+<div class="start" id="start">
+  <div class="start-card">
+    <img class="start-mark" id="startLogo" alt="Your logo" hidden>
+    <h1>Hanukkah Magic Mirror</h1>
+    <p>A green-screen mirror for Hanukkah programs in schools and synagogues. Kids step in front of the camera, appear inside a Hanukkah scene with gelt, sparkles and hats, and take a photo.</p>
+    <p class="start-q">Do you have a green screen?</p>
+    <div class="start-choices">
+      <button class="big" id="startGreen" type="button">Yes, use my green screen</button>
+      <button class="big alt" id="startNoGreen" type="button">No green screen</button>
+    </div>
+    <label class="check start-ai"><input type="checkbox" data-bind="useAI">Use AI features: the hats, and removing the background without a green screen</label>
+    <p class="start-err" id="startErr" hidden></p>
+    <button class="linkish" id="startTest" type="button">No camera? Try it with a test picture</button>
+    <div class="start-notes">
+      <p id="phoneNote" hidden><b>On a phone?</b> The mirror is made for a computer or tablet, ideally connected to a TV or projector.</p>
+      <p><b>Use Google Chrome or Microsoft Edge</b> on a computer or tablet. Safari can be unreliable with the camera, and only Chrome and Edge can save photos straight into a folder you choose.</p>
+      <p><b>Privacy.</b> The camera picture stays on this device. Nothing is uploaded, and there are no accounts, ads or tracking. Photos are saved only to this computer. The AI features use Google&rsquo;s MediaPipe software, which runs on this device too; Google says MediaPipe may send it usage statistics, never camera images. Turn off AI features to avoid that.</p>
+      <p><b>Photos of children:</b> follow your school&rsquo;s or synagogue&rsquo;s photo policy before sharing them.</p>
+    </div>
+    <p class="start-credit">Made by <a href="https://techrabbi.org/" target="_blank" rel="noopener">techrabbi.org</a></p>
+  </div>
+</div>
+
+<aside class="setup" id="setup" hidden aria-label="Grown-up setup">
+  <div class="setup-head"><h2>Grown-up setup</h2><button class="btn" id="setupClose" type="button">Done</button></div>
+
+  <section class="sec">
+    <h3>Camera</h3>
+    <div class="field"><label for="camSel">Camera</label><select id="camSel"><option value="">Start the camera to list devices</option></select></div>
+    <div class="btnrow"><button class="btn btn-accent" id="camStart" type="button">Start camera</button><button class="btn" id="camTest" type="button">Use test picture</button></div>
+    <label class="check"><input type="checkbox" data-bind="mirror">Flip like a mirror</label>
+    <div class="row"><label for="zoom">Zoom in</label><input type="range" id="zoom" min="1" max="1.8" step="0.01" data-bind="zoom"><output data-for="zoom" data-fmt="pct"></output></div>
+  </section>
+
+  <section class="sec">
+    <h3>Background removal</h3>
+    <div class="seg" id="modeSeg" role="group" aria-label="How to remove the background">
+      <button type="button" data-mode="both">Green + AI</button>
+      <button type="button" data-mode="green">Green only</button>
+      <button type="button" data-mode="ai">No green screen</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <div class="stack" data-modes="both ai">
+      <div class="status" id="aiStatus">The AI loads when the camera starts</div>
+      <div class="btnrow"><button class="btn" id="aiRetry" type="button" hidden>Try loading the AI again</button></div>
+    </div>
+    <div class="previews">
+      <figure><canvas id="pvRaw" width="320" height="180"></canvas><figcaption id="pvRawCap">Camera: click the green</figcaption></figure>
+      <figure><canvas id="pvMatte" width="320" height="180"></canvas><figcaption>White stays, black disappears</figcaption></figure>
+    </div>
+    <div class="stack" data-modes="both green">
+      <div class="btnrow"><button class="btn" id="keyAuto" type="button">Auto-pick the green</button><button class="btn" id="keyReset" type="button">Reset</button><input type="color" id="keyColor" data-bind="key.color" aria-label="Key color"></div>
+      <div class="row"><label for="kSim">Similarity</label><input type="range" id="kSim" min="0.01" max="0.8" step="0.005" data-bind="key.sim"><output data-for="key.sim" data-fmt="n2"></output></div>
+      <div class="row"><label for="kSmooth">Soft edges</label><input type="range" id="kSmooth" min="0.002" max="0.3" step="0.002" data-bind="key.smooth"><output data-for="key.smooth" data-fmt="n2"></output></div>
+      <div class="row"><label for="kSpill">Green glow fix</label><input type="range" id="kSpill" min="0.002" max="0.5" step="0.002" data-bind="key.spill"><output data-for="key.spill" data-fmt="n2"></output></div>
+    </div>
+    <div class="stack" data-modes="both">
+      <div class="row"><label for="aiM">Cleanup margin</label><input type="range" id="aiM" min="0" max="14" step="1" data-bind="aiMargin"><output data-for="aiMargin" data-fmt="margin"></output></div>
+      <p class="hint">How much room the AI leaves around people. With a green screen, keep some margin so hands and hair aren’t clipped. Without one, slide it to Tight.</p>
+    </div>
+    <div class="stack" data-modes="ai">
+      <div class="row"><label for="aiT">AI strictness</label><input type="range" id="aiT" min="0.2" max="0.8" step="0.01" data-bind="aiThresh"><output data-for="aiThresh" data-fmt="n2"></output></div>
+      <p class="hint">Raise it if bits of the room show around people. Lower it if parts of people fade out.</p>
+    </div>
+    <div class="row"><label for="cL">Crop left</label><input type="range" id="cL" min="0" max="0.45" step="0.005" data-bind="key.cropL"><output data-for="key.cropL" data-fmt="pct"></output></div>
+    <div class="row"><label for="cR">Crop right</label><input type="range" id="cR" min="0" max="0.45" step="0.005" data-bind="key.cropR"><output data-for="key.cropR" data-fmt="pct"></output></div>
+    <div class="row"><label for="cT">Crop top</label><input type="range" id="cT" min="0" max="0.45" step="0.005" data-bind="key.cropT"><output data-for="key.cropT" data-fmt="pct"></output></div>
+    <p class="hint" data-modes="both green">Raise Similarity until the black/white picture is solid black behind the kids. Use the crops to hide anything past the edges of the green screen.</p>
+  </section>
+
+  <section class="sec">
+    <h3>Hanukkiah candles</h3>
+    <div class="field"><label for="candles">Candles to show</label>
+      <select id="candles" data-bind="candles">
+        <option value="all">All 8 lit</option>
+        <option value="1">Night 1</option><option value="2">Night 2</option><option value="3">Night 3</option>
+        <option value="4">Night 4</option><option value="5">Night 5</option><option value="6">Night 6</option><option value="7">Night 7</option>
+        <option value="8">Night 8</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h3>Your logo and caption</h3>
+    <div class="btnrow"><button class="btn" id="logoBtn" type="button">Choose your logo…</button><button class="btn" id="logoRemove" type="button" hidden>Remove</button></div>
+    <p class="hint">A PNG with a transparent background looks best. It stays on this computer.</p>
+    <label class="check"><input type="checkbox" data-bind="screenLogo">Show the logo on screen</label>
+    <label class="check"><input type="checkbox" data-bind="photoBrand">Add the logo and caption to photos</label>
+    <div class="field"><label for="caption">Photo caption</label><input type="text" id="caption" data-bind="caption"></div>
+    <label class="check"><input type="checkbox" data-bind="credit">Add &ldquo;techrabbi.org/mirror&rdquo; to photos</label>
+  </section>
+
+  <section class="sec">
+    <h3>Photos</h3>
+    <div class="status" id="folderStatus">Photos will go to the Downloads folder</div>
+    <div class="btnrow"><button class="btn btn-accent" id="folderBtn" type="button">Choose a photo folder…</button></div>
+    <p class="hint">Pick a folder inside Google Drive or OneDrive so photos upload by themselves. Share them only as your photo policy allows.</p>
+    <div class="field"><label for="countdown">Countdown</label>
+      <select id="countdown" data-bind="countdown"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="0">No countdown</option></select>
+    </div>
+    <label class="check"><input type="checkbox" data-bind="sound">Play sounds</label>
+    <p class="hint" id="photoCount">No photos yet.</p>
+  </section>
+
+  <section class="sec">
+    <h3>AI features</h3>
+    <label class="check"><input type="checkbox" data-bind="useAI">Use AI features</label>
+    <p class="hint">The hats and the no-green-screen modes use Google&rsquo;s MediaPipe, which runs on this device. Google says MediaPipe may send it usage statistics, never camera images. Turn this off to use the green screen only, with no hats.</p>
+    <div class="status" id="hatStatus">Hats load when the camera starts</div>
+    <p class="hint">The crown, helmet and dreidel hat follow heads. They work best when people face the camera.</p>
+    <div class="btnrow"><button class="btn" id="hatRetry" type="button">Try loading the hats again</button></div>
+  </section>
+
+  <section class="sec">
+    <h3>My picture</h3>
+    <p class="hint">Add your own background, such as a photo of your classroom. It gets its own button.</p>
+    <div class="btnrow"><button class="btn" id="customBtn" type="button">Choose a picture…</button><button class="btn" id="customRemove" type="button" hidden>Remove</button></div>
+  </section>
+
+  <section class="sec">
+    <h3>Keyboard and mouse</h3>
+    <dl class="keys">
+      <dt><kbd>Space</kbd></dt><dd>Take a photo</dd>
+      <dt><kbd>P</kbd></dt><dd>Open the &ldquo;Where do you want to go?&rdquo; screen</dd>
+      <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd>Go straight to a scene (numbers match the printed cards)</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Change the scene</dd>
+      <dt><kbd>H</kbd></dt><dd>Hide or show the buttons</dd>
+      <dt><kbd>F</kbd></dt><dd>Full screen</dd>
+      <dt><kbd>S</kbd></dt><dd>Open or close this setup</dd>
+    </dl>
+  </section>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="media" id="media" aria-hidden="true"></div>
+<input type="file" id="customFile" accept="image/*" hidden>
+<input type="file" id="logoFile" accept="image/*" hidden>
+
+<script>
+(() => {
+'use strict';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const TAU = Math.PI * 2;
+const pad = (n) => String(n).padStart(2, '0');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const UI_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const HEB_FONT = '"Arial Hebrew", Arial, sans-serif';
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* ---------- Settings ---------- */
+
+const STORE = 'hanukkah-mirror.public.v1';
+const DEFAULTS = {
+  scene: 'lights',
+  fx: { gelt: false, snow: false, sparkles: true, glow: false },
+  hat: '',
+  mirror: true, zoom: 1, camId: '',
+  bgMode: 'both', aiThresh: 0.5, aiMargin: 5,
+  key: { color: '#00ff00', sim: 0.40, smooth: 0.08, spill: 0.10, cropL: 0, cropR: 0, cropT: 0, cropB: 0 },
+  candles: 'all',
+  screenLogo: true, photoBrand: true, caption: 'Happy Hanukkah!', credit: true, useAI: true,
+  countdown: 3, sound: true, barHidden: false, photos: 0
+};
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function merge(base, saved) {
+  for (const k in saved) {
+    if (!(k in base)) continue;
+    if (base[k] && typeof base[k] === 'object' && saved[k] && typeof saved[k] === 'object') merge(base[k], saved[k]);
+    else if (typeof saved[k] === typeof base[k]) base[k] = saved[k];
+  }
+  return base;
+}
+const S = clone(DEFAULTS);
+try { const raw = localStorage.getItem(STORE); if (raw) merge(S, JSON.parse(raw)); } catch (e) { /* no storage */ }
+let saveTimer = 0;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* ignore */ } }, 250); }
+
+let toastTimer = 0;
+function toast(msg, ms) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms || Math.max(3200, msg.length * 55));
+}
+
+/* ---------- Canvas ---------- */
+
+const stage = $('#stage');
+const ctx = stage.getContext('2d');
+const W = 1920, H = 1080;
+const photo = document.createElement('canvas'); photo.width = W; photo.height = H;
+const pctx = photo.getContext('2d');
+
+/* ---------- Your logo (stays in this browser) ---------- */
+
+const LOGO_KEY = 'hanukkah-mirror.public.logo';
+let logoImg = null;
+
+/* ---------- Drawing kit: candles, flames, dreidels, gelt, snow, sparkles ---------- */
+
+function softGlow(c, x, y, r, rgb, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function sparkle(c, x, y, r, a, color) {
+  if (a <= 0 || r <= 0) return;
+  c.globalAlpha = a; c.fillStyle = color || '#fff6d5';
+  c.beginPath();
+  c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r);
+  c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r);
+  c.fill(); c.globalAlpha = 1;
+}
+// A candle flame standing on (x, y), about s tall.
+function flame(c, x, y, s, t, seed) {
+  const fl = 1 + 0.10 * Math.sin(t * 11 + seed * 2.3) + 0.06 * Math.sin(t * 23 + seed * 5.1);
+  const sway = Math.sin(t * 3.1 + seed) * 0.09 * s;
+  const h = s * fl, w = s * 0.4;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  softGlow(c, x, y - h * 0.45, s * 1.5, '255,176,70', 0.32);
+  c.restore();
+  const g = c.createLinearGradient(x, y, x, y - h);
+  g.addColorStop(0, '#ff9a2a'); g.addColorStop(0.45, '#ffc443'); g.addColorStop(1, '#fff3c0');
+  c.fillStyle = g;
+  c.beginPath(); c.moveTo(x, y + w * 0.15);
+  c.bezierCurveTo(x - w, y - h * 0.12, x - w * 0.3 + sway * 0.5, y - h * 0.62, x + sway, y - h);
+  c.bezierCurveTo(x + w * 0.3 + sway * 0.5, y - h * 0.62, x + w, y - h * 0.12, x, y + w * 0.15);
+  c.fill();
+  c.fillStyle = 'rgba(255,255,235,0.9)';
+  c.beginPath(); c.ellipse(x + sway * 0.25, y - h * 0.22, w * 0.32, h * 0.2, 0, 0, TAU); c.fill();
+}
+const CANDLE_COLORS = ['#4f86e6', '#f6f2e8', '#7cc6f0', '#f3c34f'];
+// Hanukkiah: eight lights in one straight row at the same height, plus a raised shamash in the middle.
+// `lit` = how many of the eight have candles tonight (they're placed from the right).
+function drawHanukkiah(c, cx, baseY, w, t, lit) {
+  const sp = w / 9;
+  const rowY = baseY - w * 0.34;
+  const shY = rowY - w * 0.085;
+  const gold = c.createLinearGradient(0, shY - w * 0.05, 0, baseY);
+  gold.addColorStop(0, '#ffe594'); gold.addColorStop(0.5, '#e7ad2c'); gold.addColorStop(1, '#b67a14');
+  c.save();
+  c.lineCap = 'round';
+  c.strokeStyle = gold; c.fillStyle = gold;
+  // arms
+  c.lineWidth = w * 0.02;
+  for (let k = 1; k <= 4; k++) { c.beginPath(); c.ellipse(cx, rowY, k * sp, w * 0.055 * k, 0, 0, Math.PI); c.stroke(); }
+  // stem and foot
+  c.fillRect(cx - w * 0.022, shY, w * 0.044, baseY - shY - w * 0.06);
+  c.beginPath();
+  c.moveTo(cx - w * 0.05, baseY - w * 0.09); c.lineTo(cx + w * 0.05, baseY - w * 0.09);
+  c.lineTo(cx + w * 0.15, baseY - w * 0.012); c.lineTo(cx - w * 0.15, baseY - w * 0.012); c.closePath(); c.fill();
+  c.beginPath(); c.ellipse(cx, baseY - w * 0.012, w * 0.16, w * 0.022, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(cx, baseY - w * 0.17, w * 0.04, w * 0.018, 0, 0, TAU); c.fill();
+  // cups
+  const cupW = w * 0.062, cupH = w * 0.03;
+  const cup = (x, y) => { c.beginPath(); c.moveTo(x - cupW / 2, y - cupH); c.lineTo(x + cupW / 2, y - cupH); c.lineTo(x + cupW * 0.32, y + w * 0.004); c.lineTo(x - cupW * 0.32, y + w * 0.004); c.closePath(); c.fill(); };
+  const slots = [0, 1, 2, 3, 5, 6, 7, 8];
+  slots.forEach((i) => cup(cx + (i - 4) * sp, rowY));
+  cup(cx, shY);
+  c.restore();
+  // candles + flames
+  const placed = new Set(slots.slice(8 - clamp(lit, 1, 8)));
+  const cw = w * 0.032, ch = w * 0.14;
+  const candle = (x, top, col, seed) => {
+    c.fillStyle = col;
+    c.beginPath(); c.roundRect ? c.roundRect(x - cw / 2, top - ch, cw, ch, [cw * 0.35, cw * 0.35, 2, 2]) : c.rect(x - cw / 2, top - ch, cw, ch); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x - cw * 0.28, top - ch * 0.95, cw * 0.18, ch * 0.85);
+    c.strokeStyle = '#3b2a1a'; c.lineWidth = Math.max(1, w * 0.003);
+    c.beginPath(); c.moveTo(x, top - ch); c.lineTo(x, top - ch - w * 0.01); c.stroke();
+    flame(c, x, top - ch - w * 0.006, w * 0.055, t, seed);
+  };
+  slots.forEach((i, n) => { if (placed.has(i)) candle(cx + (i - 4) * sp, rowY - cupH, CANDLE_COLORS[n % 4], i + 1); });
+  candle(cx, shY - cupH, '#f6f2e8', 11);
+}
+// Dreidel spinning on its point at (x, y). Faces run ש ה ג נ left to right, so they read נ ג ה ש right to left.
+const DREIDEL_LETTERS = ['ש', 'ה', 'ג', 'נ'];
+const DREIDEL_COLORS = ['#E5185E', '#17979E', '#F2B21B', '#4f86e6'];
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.round(v * k);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+function drawDreidel(c, x, y, s, spin, tilt) {
+  const tl = s * 0.55, bh = s, hh = s * 0.4, r = s / Math.SQRT2;
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  const faces = [];
+  for (let k = 0; k < 4; k++) {
+    const a = spin + k * Math.PI / 2, ca = Math.cos(a);
+    if (ca > 0.01) faces.push({ k, ca, x1: r * Math.sin(a - Math.PI / 4), x2: r * Math.sin(a + Math.PI / 4) });
+  }
+  faces.sort((p, q) => p.ca - q.ca);
+  for (const f of faces) {
+    const col = DREIDEL_COLORS[f.k], lit = 0.62 + 0.38 * f.ca;
+    c.fillStyle = shade(col, lit * 0.8);
+    c.beginPath(); c.moveTo(f.x1, -tl); c.lineTo(f.x2, -tl); c.lineTo(0, 0); c.closePath(); c.fill();
+    c.fillStyle = shade(col, lit);
+    c.fillRect(f.x1, -tl - bh, f.x2 - f.x1 + 0.5, bh);
+    const fw = f.x2 - f.x1;
+    if (fw > s * 0.08) {
+      c.save(); c.translate((f.x1 + f.x2) / 2, -tl - bh * 0.5); c.scale(fw / s, 1);
+      c.fillStyle = '#ffffff'; c.font = `700 ${s * 0.64}px ${HEB_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(DREIDEL_LETTERS[f.k], 0, s * 0.03);
+      c.restore();
+    }
+  }
+  const hg = c.createLinearGradient(-s * 0.1, 0, s * 0.1, 0);
+  hg.addColorStop(0, '#c98d1c'); hg.addColorStop(0.5, '#ffe28a'); hg.addColorStop(1, '#c98d1c');
+  c.fillStyle = hg;
+  c.beginPath(); c.roundRect ? c.roundRect(-s * 0.09, -tl - bh - hh, s * 0.18, hh + 2, s * 0.06) : c.rect(-s * 0.09, -tl - bh - hh, s * 0.18, hh + 2); c.fill();
+  c.restore();
+}
+function drawCoin(c, x, y, r, flip, a) {
+  const sx = Math.max(0.12, Math.abs(Math.cos(flip)));
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(sx, 1);
+  const g = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, '#fff3b0'); g.addColorStop(0.55, '#f2c230'); g.addColorStop(1, '#c48c12');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+  c.lineWidth = r * 0.13; c.strokeStyle = '#a8740c'; c.stroke();
+  c.lineWidth = r * 0.07; c.strokeStyle = 'rgba(150,100,10,0.55)';
+  c.beginPath(); c.arc(0, 0, r * 0.66, 0, TAU); c.stroke();
+  c.restore();
+}
+function drawFlake(c, x, y, r, rot, a) {
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.lineCap = 'round';
+  c.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const an = k * Math.PI / 3, ca = Math.cos(an), sa = Math.sin(an);
+    c.moveTo(0, 0); c.lineTo(ca * r, sa * r);
+    const bx = ca * r * 0.55, by = sa * r * 0.55, b = r * 0.32;
+    c.moveTo(bx, by); c.lineTo(bx + Math.cos(an + 0.75) * b, by + Math.sin(an + 0.75) * b);
+    c.moveTo(bx, by); c.lineTo(bx + Math.cos(an - 0.75) * b, by + Math.sin(an - 0.75) * b);
+  }
+  c.strokeStyle = 'rgba(90,130,200,0.45)'; c.lineWidth = Math.max(2, r * 0.3); c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1.4, r * 0.15); c.stroke();
+  c.restore();
+}
+
+/* ---------- Hats (drawn around the eye centre; head width = 200 units) ---------- */
+
+function hatCrown(c, t) {
+  const g = c.createLinearGradient(0, -260, 0, -110);
+  g.addColorStop(0, '#fff0a6'); g.addColorStop(0.5, '#f2c230'); g.addColorStop(1, '#c48c12');
+  const pts = [[-124, -190], [-62, -228], [0, -248], [62, -228], [124, -190]];
+  c.fillStyle = g; c.strokeStyle = '#9d6c0c'; c.lineWidth = 6; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(-118, -112);
+  c.lineTo(pts[0][0], pts[0][1]); c.lineTo(-90, -150); c.lineTo(pts[1][0], pts[1][1]); c.lineTo(-30, -152);
+  c.lineTo(pts[2][0], pts[2][1]); c.lineTo(30, -152); c.lineTo(pts[3][0], pts[3][1]); c.lineTo(90, -150);
+  c.lineTo(pts[4][0], pts[4][1]); c.lineTo(118, -112); c.quadraticCurveTo(0, -96, -118, -112); c.closePath();
+  c.fill(); c.stroke();
+  c.fillStyle = '#d99a1f'; c.beginPath(); c.moveTo(-118, -112); c.quadraticCurveTo(0, -96, 118, -112); c.lineTo(119, -138); c.quadraticCurveTo(0, -124, -119, -138); c.closePath(); c.fill();
+  [['#E5185E', -64], ['#4f86e6', 0], ['#17979E', 64]].forEach(([col, x]) => {
+    c.fillStyle = col; c.beginPath(); c.arc(x, -120, 11, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(x - 3, -124, 3.5, 0, TAU); c.fill();
+  });
+  pts.forEach(([x, y], i) => { c.fillStyle = '#ffe594'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); flame(c, x, y - 6, 38, t, i + 3); });
+}
+function hatHelmet(c, t) {
+  // plume
+  const pg = c.createLinearGradient(0, -330, 0, -170);
+  pg.addColorStop(0, '#7fb2ff'); pg.addColorStop(1, '#2f5fc4');
+  c.fillStyle = pg;
+  c.beginPath(); c.ellipse(0, -255, 40, 92, Math.sin(t * 2) * 0.05, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 6;
+  for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 14, -330 + Math.abs(i) * 16); c.quadraticCurveTo(i * 22, -250, i * 8, -170); c.stroke(); }
+  // dome
+  const g = c.createLinearGradient(-130, -200, 130, -40);
+  g.addColorStop(0, '#f0c27a'); g.addColorStop(0.45, '#c98a3c'); g.addColorStop(1, '#8a5522');
+  c.fillStyle = g;
+  c.beginPath(); c.ellipse(0, -46, 128, 150, 0, Math.PI, TAU); c.closePath(); c.fill();
+  // cheek guards
+  c.beginPath(); c.moveTo(-128, -46); c.lineTo(-126, 46); c.quadraticCurveTo(-112, 74, -88, 70); c.lineTo(-92, -10); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(128, -46); c.lineTo(126, 46); c.quadraticCurveTo(112, 74, 88, 70); c.lineTo(92, -10); c.closePath(); c.fill();
+  // brow band + rivets
+  c.fillStyle = '#7a4a1c';
+  c.beginPath(); c.roundRect ? c.roundRect(-134, -62, 268, 24, 10) : c.rect(-134, -62, 268, 24); c.fill();
+  c.fillStyle = '#ffd98f';
+  for (let i = -4; i <= 4; i++) { c.beginPath(); c.arc(i * 28, -50, 4.5, 0, TAU); c.fill(); }
+  c.strokeStyle = 'rgba(255,240,200,0.6)'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.ellipse(0, -46, 96, 124, 0, Math.PI * 1.15, Math.PI * 1.45); c.stroke();
+}
+function hatDreidel(c, t) {
+  drawDreidel(c, 0, -125, 120, t * 5, Math.sin(t * 2.2) * 0.08);
+}
+const HATS = { crown: hatCrown, helmet: hatHelmet, dreidelhat: hatDreidel };
+
+/* ---------- Scenes ---------- */
+
+function candlesTonight() { return S.candles === 'all' ? 8 : clamp(Number(S.candles) || 8, 1, 8); }
+
+const SCENES = [
+  { id: 'lights', label: 'Lights', src: 'scenes/hanukkah-lights.jpg', fb: ['#1d2f66', '#0c1430'],
+    layer(c, w, h, t) { drawHanukkiah(c, w * 0.5, h * 0.68, w * 0.5, t, candlesTonight()); } },
+  { id: 'dreidels', label: 'Dreidels', src: 'scenes/dreidel-land.jpg', fb: ['#8fd3f4', '#f3e1a0'],
+    layer(c, w, h, t) {
+      [[0.2, 0.95, 0.07, 1.0], [0.3, 0.83, 0.05, -1.3], [0.7, 0.95, 0.075, 1.15], [0.62, 0.8, 0.045, -0.9]].forEach(([x, y, s, sp], i) =>
+        drawDreidel(c, w * x, h * y, w * s, t * sp * 5 + i, Math.sin(t * 2 + i) * 0.1));
+    } },
+  { id: 'gelt', label: 'Gelt', src: 'scenes/gelt-treasure.jpg', fb: ['#3b2a60', '#b98b2a'],
+    layer(c, w, h, t) {
+      const r = rng(7), u = w / 1920;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) {
+        const side = r() < 0.5 ? r() * 0.28 : 0.72 + r() * 0.28;
+        const a = Math.max(0, Math.sin(t * (1.2 + r() * 1.6) + r() * TAU));
+        sparkle(c, w * side, h * (0.35 + r() * 0.6), (14 + r() * 20) * u * a, a, '#fff4c4');
+      }
+      c.restore();
+    } },
+  { id: 'jerusalem', label: 'Jerusalem', src: 'scenes/jerusalem.jpg', fb: ['#f6c48a', '#c98a52'],
+    layer(c, w, h, t) {
+      const r = rng(11), u = w / 1920;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 36; i++) {
+        const x = (r() + Math.sin(t * 0.15 + i) * 0.015) * w;
+        const y = ((r() - t * (0.008 + r() * 0.01)) % 1 + 1) % 1 * h;
+        softGlow(c, x, y, (8 + r() * 10) * u, '255,226,160', 0.35 + 0.25 * Math.sin(t * 2 + i));
+      }
+      c.restore();
+    } },
+  { id: 'home', label: 'Home', src: 'scenes/cozy-home.jpg', fb: ['#f5e6c8', '#c99a5a'],
+    layer(c, w, h, t) { drawHanukkiah(c, w * 0.885, h * 0.585, w * 0.165, t, candlesTonight()); } },
+  { id: 'latkes', label: 'Latkes', src: 'scenes/latke-kitchen.jpg', fb: ['#ffe6a6', '#d08a3a'],
+    layer(c, w, h, t) {
+      const r = rng(5), u = w / 1920;
+      for (let i = 0; i < 12; i++) {
+        const x0 = r() < 0.5 ? 0.06 + r() * 0.22 : 0.72 + r() * 0.22;
+        const per = 3.5 + r() * 2, ph = ((t / per) + r()) % 1;
+        const x = w * x0 + Math.sin(ph * 6 + i) * 30 * u, y = h * (0.86 - ph * 0.42);
+        const a = Math.sin(ph * Math.PI) * 0.4;
+        softGlow(c, x, y, (34 + ph * 62) * u, '255,255,255', a);
+      }
+    } },
+  { id: 'stars', label: 'Stars', src: 'scenes/starry-night.jpg', fb: ['#0d1a45', '#243a7a'],
+    layer(c, w, h, t) {
+      const r = rng(3), u = w / 1920;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 70; i++) {
+        const a = 0.25 + 0.75 * Math.abs(Math.sin(t * (0.6 + r() * 1.4) + r() * TAU));
+        sparkle(c, r() * w, r() * h * 0.55, (6 + r() * 12) * u, a, '#fffbe6');
+      }
+      const per = 7, ph = (t % per) / per;
+      if (ph < 0.16) {
+        const k = ph / 0.16, sx = w * (0.15 + 0.5 * Math.floor(t / per) % 2 * 0.5), sy = h * 0.1;
+        const x = sx + k * w * 0.35, y = sy + k * h * 0.2;
+        const g = c.createLinearGradient(x - w * 0.12, y - h * 0.07, x, y);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,250,220,${1 - k})`);
+        c.strokeStyle = g; c.lineWidth = 5 * u; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x - w * 0.12, y - h * 0.07); c.lineTo(x, y); c.stroke();
+      }
+      c.restore();
+    } },
+  { id: 'custom', label: 'My picture', src: '', fb: ['#333', '#111'], layer: null }
+];
+const sceneImgs = {};
+let customImg = null;
+SCENES.forEach((sc) => {
+  if (!sc.src) return;
+  const im = new Image();
+  im.onload = () => { sceneImgs[sc.id] = im; drawThumbs(); };
+  im.src = sc.src;
+});
+const sceneById = (id) => SCENES.find((s) => s.id === id) || SCENES[0];
+function visibleScenes() { return SCENES.filter((s) => s.id !== 'custom' || customImg); }
+
+function drawCover(c, im, w, h) {
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  const s = Math.max(w / iw, h / ih);
+  c.drawImage(im, (w - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s);
+}
+function drawScene(c, w, h, sc, t) {
+  const im = sc.id === 'custom' ? customImg : sceneImgs[sc.id];
+  if (im) drawCover(c, im, w, h);
+  else {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, sc.fb[0]); g.addColorStop(1, sc.fb[1]);
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+  }
+  if (sc.layer) sc.layer(c, w, h, t);
+}
+
+/* ---------- Chroma keyer (WebGL) with a small mask the effects can feel ---------- */
+
+const VS = `attribute vec2 aPos; varying vec2 vUv;
+void main(){ vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5); gl_Position = vec4(aPos, 0.0, 1.0); }`;
+const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vUv;
+uniform sampler2D uTex; uniform vec2 uTexel; uniform vec2 uKey;
+uniform float uSim; uniform float uSmooth; uniform float uSpill;
+uniform vec4 uCrop; uniform float uMirror; uniform float uMatte;
+// uMode: 0 = green screen only, 1 = AI only, 2 = green screen + AI cleanup.
+// uAi: the AI's person map. Luminance = how sure it is this is a person; alpha = the same map grown by a margin.
+uniform sampler2D uAi; uniform float uMode; uniform float uHasAi; uniform float uAiLo; uniform float uAiHi; uniform float uMargin;
+vec2 cbcr(vec3 c){ return vec2(-0.168736*c.r - 0.331264*c.g + 0.5*c.b + 0.5, 0.5*c.r - 0.418688*c.g - 0.081312*c.b + 0.5); }
+float cd(vec2 st){ return distance(cbcr(texture2D(uTex, st).rgb), uKey); }
+void main(){
+  vec2 st = vec2(mix(vUv.x, 1.0 - vUv.x, uMirror), vUv.y);
+  vec4 rgba = texture2D(uTex, st);
+  float a = 1.0, sp = 1.0;
+  if (uMode < 0.5 || uMode > 1.5) {
+    float d = 0.0;
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) d += cd(st + vec2(float(i), float(j)) * uTexel);
+    d /= 9.0;
+    float base = d - uSim;
+    a = pow(clamp(base / uSmooth, 0.0, 1.0), 1.5);
+    sp = pow(clamp(base / uSpill, 0.0, 1.0), 1.5);
+  }
+  if (uHasAi > 0.5) {
+    vec4 ai = texture2D(uAi, st);
+    if (uMode > 0.5 && uMode < 1.5) a = smoothstep(uAiLo, uAiHi, ai.r);
+    else if (uMode > 1.5) a *= uMargin > 0.5 ? smoothstep(0.08, 0.32, ai.a) : smoothstep(uAiLo, uAiHi, ai.r);
+  }
+  float y = dot(rgba.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 rgb = mix(vec3(y), rgba.rgb, sp);
+  if (vUv.x < uCrop.x || vUv.x > 1.0 - uCrop.y || vUv.y < uCrop.z || vUv.y > 1.0 - uCrop.w) a = 0.0;
+  if (uMatte > 0.5) { gl_FragColor = vec4(vec3(a), 1.0); return; }
+  gl_FragColor = vec4(rgb * a, a);
+}`;
+const MW = 160, MH = 90;
+function hexToRgb(hex) { const h = hex.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) || 0); }
+const rgbToHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+let keyCache = { hex: '', cc: [0, 0] };
+function keyCbCr() {
+  if (keyCache.hex !== S.key.color) {
+    const [r, g, b] = hexToRgb(S.key.color).map((v) => v / 255);
+    keyCache = { hex: S.key.color, cc: [-0.168736 * r - 0.331264 * g + 0.5 * b + 0.5, 0.5 * r - 0.418688 * g - 0.081312 * b + 0.5] };
+  }
+  return keyCache.cc;
+}
+function makeKeyer() {
+  const canvas = document.createElement('canvas'); canvas.width = 2; canvas.height = 2;
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, alpha: true });
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const texParams = () => {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  };
+  const maskTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, maskTex); texParams();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, maskTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.activeTexture(gl.TEXTURE1);
+  const aiTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, aiTex); texParams();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, 1, 1, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255]));
+  gl.activeTexture(gl.TEXTURE0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); texParams();
+  const U = {};
+  ['uTex', 'uTexel', 'uKey', 'uSim', 'uSmooth', 'uSpill', 'uCrop', 'uMirror', 'uMatte', 'uAi', 'uMode', 'uHasAi', 'uAiLo', 'uAiHi', 'uMargin'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uAi, 1);
+  const px = new Uint8Array(MW * MH * 4);
+  const MODES = { green: 0, ai: 1, both: 2 };
+  const uniforms = (matte) => {
+    const k = S.key, cc = keyCbCr();
+    gl.uniform2f(U.uKey, cc[0], cc[1]); gl.uniform1f(U.uSim, k.sim);
+    gl.uniform1f(U.uSmooth, Math.max(0.001, k.smooth)); gl.uniform1f(U.uSpill, Math.max(0.001, k.spill));
+    gl.uniform4f(U.uCrop, k.cropL, k.cropR, k.cropT, k.cropB);
+    gl.uniform1f(U.uMirror, S.mirror ? 1 : 0); gl.uniform1f(U.uMatte, matte ? 1 : 0);
+    gl.uniform1f(U.uMode, MODES[S.bgMode] ?? 2); gl.uniform1f(U.uHasAi, aiLive ? 1 : 0);
+    gl.uniform1f(U.uAiLo, S.aiThresh - 0.15); gl.uniform1f(U.uAiHi, S.aiThresh + 0.15); gl.uniform1f(U.uMargin, S.aiMargin);
+  };
+  return {
+    canvas,
+    upload(src, w, h) {
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.uniform2f(U.uTexel, 1 / w, 1 / h);
+    },
+    uploadAi(data, w, h) {
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, aiTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, w, h, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, data);
+      gl.activeTexture(gl.TEXTURE0);
+    },
+    draw(matte) { gl.viewport(0, 0, canvas.width, canvas.height); uniforms(matte); gl.drawArrays(gl.TRIANGLES, 0, 6); },
+    readMask(out) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, MW, MH); uniforms(true);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.readPixels(0, 0, MW, MH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      for (let r = 0; r < MH; r++) {
+        const src = (MH - 1 - r) * MW * 4, dst = r * MW;
+        for (let c = 0; c < MW; c++) out[dst + c] = px[src + c * 4];
+      }
+    }
+  };
+}
+let keyer = null;
+try { keyer = makeKeyer(); } catch (e) { console.error(e); }
+
+/* ---------- Camera and test picture ---------- */
+
+const media = $('#media');
+const camVideo = document.createElement('video');
+camVideo.muted = true; camVideo.playsInline = true; camVideo.setAttribute('playsinline', ''); media.appendChild(camVideo);
+const ready = (v) => v.readyState >= 2 && v.videoWidth > 0;
+let camStream = null, talent = 'none'; // 'camera' | 'test' | 'none'
+const demo = document.createElement('canvas'); demo.width = 1280; demo.height = 720;
+const dctx = demo.getContext('2d');
+let demoHead = null;
+
+function drawDemo(t) {
+  const c = dctx, w = 1280, h = 720;
+  const g = c.createRadialGradient(w * 0.52, h * 0.42, 40, w * 0.5, h * 0.5, w * 0.72);
+  g.addColorStop(0, '#4cc062'); g.addColorStop(1, '#1f7a34');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const sway = Math.sin(t * 0.7) * 60, bob = Math.sin(t * 1.4) * 4;
+  const arm = Math.sin(t * 2.4);
+  c.save(); c.translate(w / 2 + sway, bob);
+  c.fillStyle = '#c38a66'; c.fillRect(-40, 360, 80, 120);
+  c.fillStyle = '#e0607e';
+  c.beginPath(); c.moveTo(-300, h + 10); c.bezierCurveTo(-292, 540, -190, 470, -64, 458); c.lineTo(64, 458); c.bezierCurveTo(190, 470, 292, 540, 300, h + 10); c.closePath(); c.fill();
+  c.save(); c.translate(250, 520); c.rotate(-1.1 + arm * 0.5);
+  c.fillStyle = '#e0607e'; c.beginPath(); c.roundRect ? c.roundRect(-38, -260, 76, 280, 38) : c.rect(-38, -260, 76, 280); c.fill();
+  c.fillStyle = '#d7a07a'; c.beginPath(); c.arc(0, -262, 40, 0, TAU); c.fill();
+  c.restore();
+  c.fillStyle = '#d7a07a';
+  c.beginPath(); c.ellipse(-94, 300, 16, 28, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(94, 300, 16, 28, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(0, 290, 96, 118, 0, 0, TAU); c.fill();
+  c.fillStyle = '#3b2a21'; c.beginPath(); c.ellipse(0, 238, 102, 84, 0, Math.PI, TAU); c.fill();
+  c.fillStyle = '#2b1e18';
+  c.beginPath(); c.ellipse(-33, 292, 8, 10, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(33, 292, 8, 10, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#8a3d30'; c.lineWidth = 6; c.lineCap = 'round';
+  c.beginPath(); c.arc(0, 330, 34, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  c.restore();
+  demoHead = { x: (w / 2 + sway) / w, y: (292 + bob) / h, w: 214 / w, ang: 0 };
+}
+
+function cameraError(err) {
+  switch (err && err.name) {
+    case 'NotAllowedError': case 'SecurityError':
+      return 'The camera is blocked. Click the camera icon in the address bar, choose Allow, then try again. On a Mac, also check System Settings → Privacy & Security → Camera.';
+    case 'NotFoundError': case 'OverconstrainedError':
+      return 'No camera was found. Plug one in, then try again.';
+    case 'NotReadableError': case 'AbortError':
+      return 'Another app is using the camera (Zoom, FaceTime, Photo Booth). Close it, then try again.';
+    default: return 'The camera didn’t start' + (err && err.message ? `: ${err.message}` : '.');
+  }
+}
+async function startCamera(deviceId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'Unsupported', message: 'open this page in Google Chrome' };
+  const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  if (camStream) camStream.getTracks().forEach((t) => t.stop());
+  camStream = null;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { ...video, deviceId: { exact: deviceId } } : video });
+  } catch (err) {
+    if (!deviceId || (err.name !== 'OverconstrainedError' && err.name !== 'NotFoundError')) throw err;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
+  }
+  camStream = stream;
+  camVideo.srcObject = stream;
+  camVideo.play().catch(() => {});
+  const track = stream.getVideoTracks()[0];
+  S.camId = (track.getSettings && track.getSettings().deviceId) || ''; save();
+  track.addEventListener('ended', () => { if (camStream === stream) toast('The camera disconnected. Open setup and press Start camera.'); });
+  talent = 'camera';
+  listCameras();
+  if (S.useAI) loadPose();
+  if (S.useAI && S.bgMode !== 'green') loadSeg();
+}
+async function listCameras() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  let ds = [];
+  try { ds = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
+  const cams = ds.filter((d) => d.kind === 'videoinput' && d.deviceId);
+  if (!cams.length) return;
+  const sel = $('#camSel'); sel.innerHTML = '';
+  cams.forEach((d, i) => sel.add(new Option(d.label || `Camera ${i + 1}`, d.deviceId)));
+  if (cams.some((d) => d.deviceId === S.camId)) sel.value = S.camId;
+}
+function useTest() {
+  if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; camVideo.srcObject = null; }
+  talent = 'test';
+  if (S.useAI && S.bgMode !== 'green') loadSeg();
+}
+
+/* ---------- People layer + mask ---------- */
+
+let peopleSrc = null, R = { x: 0, y: 0, w: W, h: H };
+let mask = new Uint8Array(MW * MH), prevMask = new Uint8Array(MW * MH), haveMask = false;
+const motion = [];
+// Fill the screen with the camera picture (cropping if needed); zoom grows it upward from the floor.
+function peopleRect(sw, sh) {
+  const s = Math.max(W / sw, H / sh), w0 = sw * s, h0 = sh * s, y0 = (H - h0) / 2;
+  const w = w0 * S.zoom, h = h0 * S.zoom;
+  return { x: (W - w) / 2, y: y0 + h0 - h, w, h };
+}
+function updatePeople(t) {
+  peopleSrc = null; haveMask = false; motion.length = 0;
+  let el = null, sw = 0, sh = 0;
+  if (talent === 'camera' && ready(camVideo)) { el = camVideo; sw = camVideo.videoWidth; sh = camVideo.videoHeight; }
+  else if (talent === 'test') { drawDemo(t); el = demo; sw = demo.width; sh = demo.height; }
+  if (!el) return;
+  peopleSrc = { el, sw, sh };
+  R = peopleRect(sw, sh);
+  if (!keyer) return;
+  keyer.upload(el, sw, sh);
+  updateAi(el, sw, sh, performance.now());
+  keyer.draw(false);
+  const tmp = prevMask; prevMask = mask; mask = tmp;
+  keyer.readMask(mask);
+  haveMask = true;
+  if (S.fx.sparkles) {
+    for (let i = 0; i < mask.length && motion.length < 1500; i++) {
+      if (Math.abs(mask[i] - prevMask[i]) > 120 && (mask[i] > 128 || prevMask[i] > 128)) motion.push(i);
+    }
+  }
+}
+function solidAt(x, y) {
+  if (!haveMask) return false;
+  const mx = ((x - R.x) / R.w * MW) | 0, my = ((y - R.y) / R.h * MH) | 0;
+  if (mx < 0 || my < 0 || mx >= MW || my >= MH) return false;
+  return mask[my * MW + mx] > 140;
+}
+function drawPeople(c) {
+  if (!peopleSrc) return;
+  const img = keyer ? keyer.canvas : peopleSrc.el;
+  c.save();
+  if (S.fx.glow) {
+    c.shadowColor = 'rgba(255,205,90,0.95)'; c.shadowBlur = 46;
+    c.drawImage(img, R.x, R.y, R.w, R.h);
+    c.shadowBlur = 16;
+  }
+  c.drawImage(img, R.x, R.y, R.w, R.h);
+  c.restore();
+}
+
+/* ---------- Falling magic: gelt and snow that land on people ---------- */
+
+const GELT = { n: 46, g: 1500, vmax: 950, drift: 0, bounce: 0.32, life: 4.5, r: [20, 30], spin: 9 };
+const SNOW = { n: 130, g: 40, vmax: 95, drift: 30, bounce: 0, life: 6, r: [7, 15], spin: 1.2 };
+const fallers = { gelt: [], snow: [] };
+const sparks = [];
+function resetFaller(p, cfg, scatter) {
+  p.x = Math.random() * W; p.y = scatter ? -Math.random() * H * 1.1 : -40 - Math.random() * 120;
+  p.vx = 0; p.vy = Math.random() * cfg.vmax * 0.25; p.r = cfg.r[0] + Math.random() * (cfg.r[1] - cfg.r[0]);
+  p.rot = Math.random() * TAU; p.vr = (Math.random() - 0.5) * cfg.spin; p.phase = Math.random() * TAU;
+  p.a = 1; p.rest = false; p.floor = false; p.dying = false; p.dead = false; p.restT = 0;
+  return p;
+}
+function stepFaller(p, cfg, dt, t, on) {
+  if (p.dying) { p.a -= dt * 2.2; if (p.a <= 0) { if (on) resetFaller(p, cfg, false); else p.dead = true; } return; }
+  if (p.rest) {
+    p.restT += dt;
+    if (p.restT > cfg.life || !on) { p.dying = true; return; }
+    if (p.floor) return;
+    if (solidAt(p.x, p.y)) { p.y -= 10; return; }
+    if (!solidAt(p.x, p.y + p.r + 3)) { p.rest = false; p.vy = 0; }
+    return;
+  }
+  p.rot += p.vr * dt;
+  if (cfg.drift) p.vx = Math.sin(t * 1.3 + p.phase) * cfg.drift;
+  p.vy = Math.min(p.vy + cfg.g * dt, cfg.vmax);
+  const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
+  if (p.vy > 0 && solidAt(nx, ny + p.r)) {
+    if (cfg.bounce && p.vy > 380) { p.vy = -p.vy * cfg.bounce; p.vx = (Math.random() - 0.5) * 220; return; }
+    p.rest = true; p.restT = 0; p.vy = 0; p.x = nx; p.vr = 0;
+    for (let k = 0; k < 25 && solidAt(p.x, p.y + p.r * 0.5); k++) p.y -= 4;
+    return;
+  }
+  p.x = nx; p.y = ny;
+  if (p.y + p.r >= H) { p.y = H - p.r; p.rest = true; p.floor = true; p.restT = 0; p.vy = 0; p.vr = 0; }
+  if (p.x < -80 || p.x > W + 80) resetFaller(p, cfg, false);
+  if (!on && p.y < 0) p.dead = true;
+}
+function stepEffects(t, dt) {
+  for (const [name, cfg] of [['gelt', GELT], ['snow', SNOW]]) {
+    const list = fallers[name], on = S.fx[name];
+    if (on) while (list.length < cfg.n) list.push(resetFaller({}, cfg, true));
+    for (const p of list) stepFaller(p, cfg, dt, t, on);
+    if (!on) fallers[name] = list.filter((p) => !p.dead);
+  }
+  if (S.fx.sparkles && motion.length) {
+    const n = Math.min(9, Math.ceil(motion.length / 25));
+    for (let i = 0; i < n && sparks.length < 420; i++) {
+      const idx = motion[(Math.random() * motion.length) | 0];
+      const x = R.x + ((idx % MW) + Math.random()) / MW * R.w, y = R.y + (((idx / MW) | 0) + Math.random()) / MH * R.h;
+      sparks.push({ x, y, vx: (Math.random() - 0.5) * 70, vy: -(30 + Math.random() * 90), age: 0, life: 0.7 + Math.random() * 0.9, s: 12 + Math.random() * 20,
+        col: ['#fff6cf', '#ffd866', '#ffffff', '#ffe6a0', '#bfe3ff'][(Math.random() * 5) | 0] });
+    }
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 15 * dt;
+    if (p.age >= p.life) sparks.splice(i, 1);
+  }
+}
+function drawEffects(c) {
+  for (const p of fallers.snow) drawFlake(c, p.x, p.y, p.r, p.rot, Math.max(0, p.a));
+  for (const p of fallers.gelt) drawCoin(c, p.x, p.y, p.r, p.rest ? 0.25 : p.rot, Math.max(0, p.a));
+  if (sparks.length) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const p of sparks) {
+      const k = p.age / p.life, a = Math.sin(Math.PI * k);
+      softGlow(c, p.x, p.y, p.s * 1.4, '255,220,140', 0.25 * a);
+      sparkle(c, p.x, p.y, p.s * (0.5 + 0.5 * a), a, p.col);
+    }
+    c.restore();
+  }
+}
+
+/* ---------- Hats that follow heads (needs internet for the body-tracking model) ---------- */
+
+// The hats and the AI background removal share one download of Google's MediaPipe vision library.
+const VISION_URL = new URL('vendor/mediapipe', location.href).href;
+let visionP = null;
+function vision() {
+  if (!visionP) {
+    visionP = (async () => {
+      const v = await import(`${VISION_URL}/vision_bundle.mjs`);
+      return [v, await v.FilesetResolver.forVisionTasks(`${VISION_URL}/wasm`)];
+    })().catch((e) => { visionP = null; throw e; });
+  }
+  return visionP;
+}
+
+let pose = null, poseState = 'off', lastPose = 0;
+const heads = [];
+function setHatStatus() {
+  const el = $('#hatStatus');
+  const map = { off: ['Hats load when the camera starts', ''], loading: ['Loading the hats…', 'wait'], ready: ['Hats are ready', 'ok'], error: ['The hats couldn\u2019t load. Check the internet connection, then try again.', 'bad'] };
+  const [text, cls] = S.useAI ? map[poseState] : ['AI features are off, so there are no hats', ''];
+  el.textContent = text; el.className = 'status ' + cls;
+  $$('.magic[data-hat]').forEach((b) => { b.classList.toggle('off', poseState === 'error'); b.hidden = !S.useAI; });
+  $('#hatRetry').hidden = !S.useAI;
+}
+async function loadPose() {
+  if (!S.useAI) return;
+  if (pose || poseState === 'loading') return;
+  poseState = 'loading'; setHatStatus();
+  try {
+    const [lib, files] = await vision();
+    const opts = (delegate) => ({
+      baseOptions: { modelAssetPath: new URL('vendor/models/pose_landmarker_lite.task', location.href).href, delegate },
+      runningMode: 'VIDEO', numPoses: 4, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45
+    });
+    try { pose = await lib.PoseLandmarker.createFromOptions(files, opts('GPU')); }
+    catch (e) { pose = await lib.PoseLandmarker.createFromOptions(files, opts('CPU')); }
+    poseState = 'ready';
+  } catch (e) {
+    console.warn('Hats unavailable', e);
+    poseState = 'error';
+    if (S.hat) toast('The hats couldn\u2019t load. Everything else still works.');
+  }
+  setHatStatus();
+}
+function headFromPose(lm) {
+  const vis = (p) => (p.visibility === undefined ? 1 : p.visibility);
+  const le = lm[2], re = lm[5];
+  if (!le || !re || vis(le) < 0.4 || vis(re) < 0.4) return null;
+  const P = (p) => ({ x: R.x + (S.mirror ? 1 - p.x : p.x) * R.w, y: R.y + p.y * R.h });
+  let A = P(le), B = P(re);
+  if (A.x > B.x) [A, B] = [B, A];
+  const ed = Math.hypot(B.x - A.x, B.y - A.y);
+  let hw = ed * 2.6;
+  const e1 = lm[7], e2 = lm[8];
+  if (e1 && e2 && vis(e1) > 0.5 && vis(e2) > 0.5) {
+    const a = P(e1), b = P(e2), d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d > ed * 1.5) hw = d * 1.2;
+  }
+  return { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, w: hw, ang: Math.atan2(B.y - A.y, B.x - A.x) };
+}
+function updateHeads(now, dt) {
+  let dets = null;
+  if (S.hat && talent === 'test' && demoHead && peopleSrc) {
+    const h = demoHead;
+    dets = [{ x: R.x + (S.mirror ? 1 - h.x : h.x) * R.w, y: R.y + h.y * R.h, w: h.w * R.w, ang: 0 }];
+  } else if (S.hat && talent === 'camera' && pose && ready(camVideo) && now - lastPose > 50) {
+    lastPose = now;
+    try { const res = pose.detectForVideo(camVideo, now); dets = (res.landmarks || []).map(headFromPose).filter(Boolean); }
+    catch (e) { dets = null; }
+  }
+  if (dets) {
+    for (const d of dets) {
+      let best = null, bd = Infinity;
+      for (const h of heads) { const dist = Math.hypot(h.x - d.x, h.y - d.y); if (dist < bd && dist < h.w * 0.9) { bd = dist; best = h; } }
+      if (best) {
+        best.x += (d.x - best.x) * 0.6; best.y += (d.y - best.y) * 0.6; best.w += (d.w - best.w) * 0.35;
+        let da = d.ang - best.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); best.ang += da * 0.4;
+        best.seen = now; best.used = true;
+      } else heads.push({ ...d, a: 0, seen: now, used: true });
+    }
+  }
+  for (let i = heads.length - 1; i >= 0; i--) {
+    const h = heads[i];
+    const alive = S.hat && now - h.seen < 450;
+    h.a = clamp(h.a + (alive ? 1 : -1) * dt * 5, 0, 1);
+    if (!alive && h.a === 0) heads.splice(i, 1);
+  }
+}
+function drawHats(c, t) {
+  const fn = HATS[S.hat];
+  if (!fn) return;
+  for (const h of heads) {
+    if (h.a <= 0) continue;
+    c.save(); c.globalAlpha = h.a; c.translate(h.x, h.y); c.rotate(h.ang); c.scale(h.w / 200, h.w / 200);
+    fn(c, t);
+    c.restore();
+  }
+}
+
+/* ---------- AI background removal (finds people without a green screen; needs internet) ---------- */
+
+const SEG_MODEL = new URL('vendor/models/selfie_segmenter_landscape.tflite', location.href).href;
+let seg = null, segState = 'off', segPerson = 0, aiLive = false, aiStamp = 0;
+let aiConf = null, aiOut = null, aiW = 0, aiH = 0, aiA = null, aiB = null, aiT = null;
+const segIn = document.createElement('canvas');
+const segCtx = segIn.getContext('2d');
+const MODE_HINTS = {
+  both: 'The green screen makes the crisp edges, and the AI erases anything that isn’t a person, like light stands or the edges of the screen.',
+  green: 'Uses no AI. Use the crops to hide anything past the edges of the green screen.',
+  ai: 'Works anywhere, no green screen needed. Edges are softer, and the green scarf trick won’t work.'
+};
+function setAiStatus() {
+  const el = $('#aiStatus');
+  const err = S.bgMode === 'both' ? 'The AI couldn\u2019t load, so the green screen is working alone. Check the internet connection, then try again.' : 'The AI couldn\u2019t load, so the background stays. Check the internet connection, then try again.';
+  const map = { off: ['The AI loads when the camera starts', ''], loading: ['Loading the AI…', 'wait'], ready: ['The AI is ready', 'ok'], error: [err, 'bad'] };
+  const [text, cls] = map[segState];
+  el.textContent = text; el.className = 'status ' + cls;
+  $('#aiRetry').hidden = segState !== 'error';
+}
+async function loadSeg() {
+  if (!S.useAI) return;
+  if (seg || segState === 'loading') return;
+  segState = 'loading'; setAiStatus();
+  try {
+    const [lib, files] = await vision();
+    const opts = (delegate) => ({ baseOptions: { modelAssetPath: SEG_MODEL, delegate }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+    try { seg = await lib.ImageSegmenter.createFromOptions(files, opts('GPU')); }
+    catch (e) { seg = await lib.ImageSegmenter.createFromOptions(files, opts('CPU')); }
+    const labels = (seg.getLabels && seg.getLabels()) || [];
+    const i = labels.findIndex((l) => /person|human|foreground|selfie/i.test(l));
+    segPerson = i >= 0 ? i : Math.max(0, labels.length - 1);
+    segState = 'ready';
+  } catch (e) {
+    console.warn('AI background removal unavailable', e);
+    segState = 'error';
+    if (S.bgMode === 'ai') toast('The AI couldn\u2019t load. Check the internet connection, then try again.');
+  }
+  setAiStatus();
+}
+// Max filter (grows bright areas by r pixels), two passes so it stays fast.
+function maxFilter(src, dst, tmp, w, h, r) {
+  if (r <= 0) { dst.set(src); return; }
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      let m = 0;
+      for (let k = Math.max(0, x - r), e = Math.min(w - 1, x + r); k <= e; k++) if (src[o + k] > m) m = src[o + k];
+      tmp[o + x] = m;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let m = 0;
+      for (let k = Math.max(0, y - r), e = Math.min(h - 1, y + r); k <= e; k++) if (tmp[k * w + x] > m) m = tmp[k * w + x];
+      dst[y * w + x] = m;
+    }
+  }
+}
+// Box blur with running sums (edges clamped); two in a row round the corners off like a soft brush.
+function boxBlur(src, dst, tmp, w, h, r) {
+  const d = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += src[o + clamp(k, 0, w - 1)];
+    for (let x = 0; x < w; x++) {
+      tmp[o + x] = s / d;
+      s += src[o + Math.min(w - 1, x + r + 1)] - src[o + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += tmp[clamp(k, 0, h - 1) * w + x];
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = s / d;
+      s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+}
+// Pack the two maps the keyer reads. Luminance: the AI's outline, lightly smoothed (No green screen, or a margin of 0).
+// Alpha: the outline grown by `margin` pixels, then softened so the edge is round and smooth (Green + AI cleanup).
+// Growing first keeps thin arms and fingers; blurring alone would fade them.
+function packAi(conf, w, h, margin, out) {
+  const n = w * h;
+  if (!aiA || aiA.length !== n) { aiA = new Float32Array(n); aiB = new Float32Array(n); aiT = new Float32Array(n); }
+  boxBlur(conf, aiA, aiT, w, h, 1);
+  for (let i = 0; i < n; i++) out[i * 2] = clamp(aiA[i] * 255, 0, 255);
+  if (margin > 0) {
+    const grow = Math.round(margin * 0.5), soft = Math.max(1, Math.round(margin * 0.6));
+    maxFilter(conf, aiB, aiT, w, h, grow);
+    boxBlur(aiB, aiA, aiT, w, h, soft);
+    boxBlur(aiA, aiB, aiT, w, h, soft);
+    for (let i = 0; i < n; i++) out[i * 2 + 1] = clamp(aiB[i] * 255, 0, 255);
+  } else {
+    for (let i = 0; i < n; i++) out[i * 2 + 1] = out[i * 2];
+  }
+}
+function updateAi(el, sw, sh, now) {
+  if (aiLive && now - aiStamp > 700) aiLive = false;
+  if (S.bgMode === 'green' || !seg || !keyer || !S.useAI) return;
+  const w = 256, h = Math.max(16, Math.round(256 * sh / sw));
+  if (segIn.width !== w || segIn.height !== h) { segIn.width = w; segIn.height = h; }
+  segCtx.drawImage(el, 0, 0, w, h);
+  try {
+    seg.segmentForVideo(segIn, now, (res) => {
+      const ms = res.confidenceMasks;
+      if (!ms || !ms.length) return;
+      const m = ms[Math.min(segPerson, ms.length - 1)];
+      const f = m.getAsFloat32Array(), mw = m.width, mh = m.height, n = mw * mh;
+      if (!aiConf || aiW !== mw || aiH !== mh) {
+        aiW = mw; aiH = mh; aiConf = Float32Array.from(f); aiOut = new Uint8Array(n * 2);
+      }
+      // Blend with the last map so edges don't flicker from frame to frame.
+      for (let i = 0; i < n; i++) aiConf[i] = aiConf[i] * 0.35 + f[i] * 0.65;
+      packAi(aiConf, mw, mh, S.aiMargin, aiOut);
+      keyer.uploadAi(aiOut, mw, mh);
+      aiLive = true; aiStamp = now;
+    });
+  } catch (e) { /* skip this frame */ }
+}
+function setMode(m) {
+  S.bgMode = m; save();
+  $$('#modeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $$('[data-modes]').forEach((el) => { el.hidden = !el.dataset.modes.split(' ').includes(m); });
+  $('#modeHint').textContent = MODE_HINTS[m];
+  $('#pvRawCap').textContent = m === 'ai' ? 'Camera' : 'Camera: click the green';
+  if (m !== 'green' && talent !== 'none' && S.useAI) loadSeg();
+  setAiStatus();
+}
+$('#modeSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#aiRetry').addEventListener('click', () => { seg = null; segState = 'off'; loadSeg(); });
+
+/* ---------- Branding ---------- */
+
+function roundRect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function drawBrand(c, mode) {
+  const photoMode = mode === 'photo';
+  const caption = photoMode && S.photoBrand ? (S.caption || '').trim() : '';
+  const logo = logoImg && (photoMode ? S.photoBrand : S.screenLogo) ? logoImg : null;
+  if (!logo && !caption) return;
+  const logoH = photoMode ? 64 : 50, padX = 22, padY = 16, gap = 20;
+  c.save();
+  c.font = `600 30px ${UI_FONT}`;
+  const capW = caption ? c.measureText(caption).width : 0;
+  const logoW = logo ? Math.min(logoH * logo.naturalWidth / logo.naturalHeight, 420) : 0;
+  const boxW = padX * 2 + logoW + (logoW && capW ? gap * 2 + 2 : 0) + capW;
+  const boxH = logoH + padY * 2;
+  const x = 36, y = photoMode ? H - 36 - boxH : 30;
+  roundRect(c, x, y, boxW, boxH, 18);
+  c.fillStyle = 'rgba(255,255,255,0.94)';
+  c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 14; c.fill(); c.shadowBlur = 0; c.shadowColor = 'transparent';
+  let cx = x + padX;
+  if (logo) { const s = Math.min(logoW / logo.naturalWidth, logoH / logo.naturalHeight), w = logo.naturalWidth * s, h = logo.naturalHeight * s; c.drawImage(logo, cx + (logoW - w) / 2, y + padY + (logoH - h) / 2, w, h); }
+  cx += logoW;
+  if (caption) {
+    if (logoW) { c.fillStyle = 'rgba(20,26,42,0.22)'; c.fillRect(cx + gap, y + padY + 6, 2, logoH - 12); cx += gap * 2 + 2; }
+    c.fillStyle = '#1b2333'; c.textBaseline = 'middle';
+    c.fillText(caption, cx, y + boxH / 2 + 1);
+  }
+  c.restore();
+}
+function drawCredit(c) {
+  if (!S.credit) return;
+  c.save();
+  c.font = `600 24px ${UI_FONT}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
+  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 8;
+  c.fillStyle = 'rgba(255,255,255,0.92)';
+  c.fillText('techrabbi.org/mirror', W - 34, H - 34);
+  c.restore();
+}
+
+/* ---------- Render loop ---------- */
+
+function render(t, forPhoto) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  drawScene(ctx, W, H, sceneById(S.scene), t);
+  drawPeople(ctx);
+  drawEffects(ctx);
+  drawHats(ctx, t);
+  if (!forPhoto && S.screenLogo) drawBrand(ctx, 'screen');
+}
+let last = performance.now(), setupOpen = false;
+function tick(now) {
+  const t = now / 1000, dt = clamp((now - last) / 1000, 0, 0.1);
+  last = now;
+  updatePeople(t);
+  updateHeads(now, dt);
+  stepEffects(t, dt);
+  render(t, false);
+  if (setupOpen) drawPreviews();
+  if (homeOpen) animateHome(t);
+}
+function loop(now) { requestAnimationFrame(loop); try { tick(now); } catch (e) { console.error(e); } }
+
+/* ---------- Kid bar ---------- */
+
+const MAGIC = [
+  { id: 'sparkles', label: 'Sparkles', kind: 'fx' },
+  { id: 'gelt', label: 'Gelt', kind: 'fx' },
+  { id: 'snow', label: 'Snow', kind: 'fx' },
+  { id: 'glow', label: 'Glow', kind: 'fx' },
+  { id: 'crown', label: 'Crown', kind: 'hat' },
+  { id: 'helmet', label: 'Helmet', kind: 'hat' },
+  { id: 'dreidelhat', label: 'Dreidel hat', kind: 'hat' }
+];
+function buildBar() {
+  const sg = $('#sceneGrp'); sg.innerHTML = '';
+  for (const sc of visibleScenes()) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick scene'; b.dataset.scene = sc.id;
+    b.innerHTML = `<canvas width="224" height="126"></canvas><span></span>`;
+    b.querySelector('span').textContent = sc.label;
+    b.addEventListener('click', () => setScene(sc.id));
+    sg.appendChild(b);
+  }
+  const mg = $('#magicGrp'); mg.innerHTML = '';
+  for (const m of MAGIC) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick magic'; b.dataset.magic = m.id;
+    if (m.kind === 'hat') b.dataset.hat = m.id;
+    b.innerHTML = `<canvas width="120" height="120"></canvas><span></span>`;
+    b.querySelector('span').textContent = m.label;
+    b.addEventListener('click', () => toggleMagic(m));
+    mg.appendChild(b);
+  }
+  buildHome();
+  drawThumbs(); drawMagicIcons(); updatePressed(); setHatStatus();
+}
+function drawThumbs() {
+  $$('.scene').forEach((b) => {
+    const c = b.querySelector('canvas'), x = c.getContext('2d');
+    drawScene(x, c.width, c.height, sceneById(b.dataset.scene), sceneStill(b.dataset.scene));
+  });
+  drawTiles();
+}
+/* ---------- Home screen: "Where do you want to go?" ---------- */
+
+const TILE_COLORS = { lights: '#F2B21B', dreidels: '#E5185E', gelt: '#EC7A2E', jerusalem: '#17979E', home: '#79BDEB', latkes: '#CBD22A', stars: '#6A5ACD', custom: '#C9CFDC' };
+const DARK_TILES = new Set(['dreidels', 'jerusalem', 'stars']);
+const sceneStill = (id) => (id === 'stars' ? 3.3 : 1.3); // a moment with no shooting star in the way
+let homeOpen = false, homeTurn = 0;
+function buildHome() {
+  const g = $('#homeGrid'); g.innerHTML = '';
+  visibleScenes().forEach((sc, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile' + (DARK_TILES.has(sc.id) ? ' dark' : ''); b.dataset.tile = sc.id;
+    b.style.setProperty('--c', TILE_COLORS[sc.id]);
+    b.innerHTML = '<canvas width="640" height="360"></canvas><b></b><em aria-hidden="true"></em>';
+    b.querySelector('b').textContent = sc.label; b.querySelector('em').textContent = i + 1;
+    b.addEventListener('click', () => chooseScene(sc.id));
+    g.appendChild(b);
+  });
+  drawTiles();
+}
+function drawTile(b, t) { const c = b.querySelector('canvas'); drawScene(c.getContext('2d'), c.width, c.height, sceneById(b.dataset.tile), t); }
+function drawTiles() { $$('.tile').forEach((b) => drawTile(b, sceneStill(b.dataset.tile))); }
+function showHome() {
+  if (busy) return;
+  homeOpen = true; $('#home').hidden = false;
+  const cur = $(`.tile[data-tile="${S.scene}"]`) || $('.tile');
+  if (cur) cur.focus({ preventScroll: true });
+}
+function chooseScene(id) {
+  if (S.scene === id) chime(); else setScene(id);
+  if (!homeOpen) return;
+  homeOpen = false; $('#home').hidden = true;
+  if (document.activeElement) document.activeElement.blur();
+}
+function stepTile(dir) {
+  const list = $$('.tile'), i = list.indexOf(document.activeElement);
+  list[(Math.max(0, i) + dir + list.length) % list.length].focus();
+}
+// Flames flicker and dreidels spin on the tiles too. One tile per frame keeps it light.
+const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateHome(t) {
+  const list = $$('.tile');
+  if (calm || !list.length) return;
+  drawTile(list[homeTurn++ % list.length], t);
+}
+
+function drawMagicIcons() {
+  $$('.magic').forEach((b) => {
+    const c = b.querySelector('canvas'), x = c.getContext('2d'), id = b.dataset.magic;
+    x.clearRect(0, 0, 120, 120);
+    if (id === 'sparkles') { x.globalCompositeOperation = 'lighter'; sparkle(x, 50, 52, 30, 1, '#ffe08a'); sparkle(x, 82, 34, 16, 1, '#ffffff'); sparkle(x, 78, 82, 13, 1, '#bfe3ff'); x.globalCompositeOperation = 'source-over'; }
+    if (id === 'gelt') { drawCoin(x, 44, 70, 24, 0.2, 1); drawCoin(x, 78, 48, 22, 0.9, 1); }
+    if (id === 'snow') { drawFlake(x, 60, 60, 34, 0.3, 1); }
+    if (id === 'glow') {
+      x.save(); x.shadowColor = 'rgba(255,205,90,1)'; x.shadowBlur = 18; x.fillStyle = '#f4f1ff';
+      x.beginPath(); x.arc(60, 42, 16, 0, TAU); x.fill();
+      x.beginPath(); x.moveTo(30, 100); x.quadraticCurveTo(32, 64, 60, 62); x.quadraticCurveTo(88, 64, 90, 100); x.closePath(); x.fill(); x.restore();
+    }
+    if (id === 'crown') { x.save(); x.translate(60, 112); x.scale(0.36, 0.36); hatCrown(x, 1); x.restore(); }
+    if (id === 'helmet') { x.save(); x.translate(60, 100); x.scale(0.3, 0.3); hatHelmet(x, 1); x.restore(); }
+    if (id === 'dreidelhat') { drawDreidel(x, 60, 106, 40, 0.5, 0); }
+  });
+}
+function updatePressed() {
+  $$('.scene').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === S.scene)));
+  $$('.magic').forEach((b) => {
+    const id = b.dataset.magic, on = b.dataset.hat ? S.hat === id : !!S.fx[id];
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+function setScene(id) {
+  if (S.scene === id) return;
+  S.scene = id; updatePressed(); save(); chime();
+}
+function stepScene(dir) {
+  const list = visibleScenes(), i = list.findIndex((s) => s.id === S.scene);
+  setScene(list[(i + dir + list.length) % list.length].id);
+}
+function toggleMagic(m) {
+  if (m.kind === 'hat') {
+    if (S.hat === m.id) S.hat = '';
+    else {
+      if (poseState === 'error') { toast('The hats couldn\u2019t load. Open setup to try again.'); return; }
+      S.hat = m.id;
+      if (talent === 'camera' && poseState === 'off') loadPose();
+      if (poseState === 'loading') toast('Getting the hats ready…');
+    }
+  } else S.fx[m.id] = !S.fx[m.id];
+  updatePressed(); save(); chime(true);
+}
+
+/* ---------- Sound ---------- */
+
+let AC = null;
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+function tone(freq, dur, when, vol, type) {
+  if (!S.sound || !ensureAudio()) return;
+  const t0 = AC.currentTime + (when || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function chime(small) { tone(small ? 1175 : 1046, 0.25, 0, 0.08); tone(small ? 1568 : 1568, 0.35, 0.07, 0.07); }
+function beep() { tone(740, 0.2, 0, 0.12, 'triangle'); }
+function shutter() { tone(1318, 0.18, 0, 0.12); tone(1760, 0.3, 0.07, 0.1); tone(2093, 0.4, 0.14, 0.08); }
+
+/* ---------- Photos ---------- */
+
+let photoDir = null, busy = false, sessionPhotos = 0;
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('hanukkah-mirror', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { try { const db = await idb(); return await new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } }
+async function idbSet(k, v) { try { const db = await idb(); await new Promise((res) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* ignore */ } }
+function setFolderStatus(state) {
+  const el = $('#folderStatus');
+  if (!photoDir) { el.textContent = window.showDirectoryPicker ? 'Photos will go to the Downloads folder' : 'Photos will go to the Downloads folder (this browser can’t pick a folder)'; el.className = 'status'; return; }
+  el.textContent = state === 'needs' ? `“${photoDir.name}” — Chrome will ask to allow saving with the first photo` : `Saving photos to “${photoDir.name}”`;
+  el.className = 'status ' + (state === 'needs' ? 'wait' : 'ok');
+}
+async function chooseFolder() {
+  if (!window.showDirectoryPicker) { toast('This browser can’t choose a folder. Photos will go to Downloads. Chrome or Edge can choose a folder.'); return; }
+  try {
+    const h = await window.showDirectoryPicker({ id: 'hanukkah-photos', mode: 'readwrite', startIn: 'pictures' });
+    photoDir = h; await idbSet('photoDir', h); setFolderStatus('ok');
+    toast(`Photos will save to “${h.name}”.`);
+  } catch (e) { if (e.name !== 'AbortError') toast('That folder can’t be used. Try another one.'); }
+}
+async function folderAllowed() {
+  if (!photoDir) return false;
+  try {
+    if ((await photoDir.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+    const ok = (await photoDir.requestPermission({ mode: 'readwrite' })) === 'granted';
+    setFolderStatus(ok ? 'ok' : 'needs');
+    return ok;
+  } catch (e) { return false; }
+}
+function fileName() {
+  const d = new Date();
+  return `hanukkah-mirror-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.jpg`;
+}
+async function savePhoto(blob, name, allowed) {
+  if (photoDir && allowed) {
+    try {
+      const fh = await photoDir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(blob); await w.close();
+      return `Saved to “${photoDir.name}”`;
+    } catch (e) { console.warn(e); }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  return 'Saved to Downloads';
+}
+async function takePhoto() {
+  if (busy || homeOpen || talent === 'none') return;
+  busy = true; $('#snap').classList.add('busy');
+  ensureAudio();
+  const allowed = await folderAllowed();
+  const n0 = Number(S.countdown) || 0;
+  const count = $('#count');
+  for (let n = n0; n > 0; n--) {
+    $('#countNum').textContent = n; count.hidden = false;
+    count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop');
+    beep(); await sleep(900);
+  }
+  count.hidden = true;
+  if (keyer && peopleSrc) keyer.draw(false);
+  render(performance.now() / 1000, true);
+  pctx.drawImage(stage, 0, 0);
+  drawBrand(pctx, 'photo');
+  drawCredit(pctx);
+  render(performance.now() / 1000, false);
+  const flash = $('#flash'); flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+  shutter();
+  const blob = await new Promise((r) => photo.toBlob(r, 'image/jpeg', 0.92));
+  const msg = blob ? await savePhoto(blob, fileName(), allowed) : 'The photo couldn’t be saved';
+  if (blob) { sessionPhotos++; S.photos++; save(); $('#photoCount').textContent = `${sessionPhotos} photo${sessionPhotos === 1 ? '' : 's'} this session, ${S.photos} in all.`; }
+  const shot = $('#shot'), img = $('#shotImg');
+  if (blob) {
+    const url = URL.createObjectURL(blob);
+    img.src = url; $('#shotCap').textContent = blob ? 'Saved!' : '';
+    shot.classList.remove('out'); shot.hidden = false;
+    await sleep(2300);
+    shot.classList.add('out'); await sleep(480);
+    shot.hidden = true; URL.revokeObjectURL(url);
+  }
+  if (!blob || !allowed || !photoDir) toast(msg, 2600);
+  busy = false; $('#snap').classList.remove('busy');
+}
+
+/* ---------- Setup panel ---------- */
+
+const pvRaw = $('#pvRaw'), pvRawCtx = pvRaw.getContext('2d');
+const pvMatte = $('#pvMatte'), pvMatteCtx = pvMatte.getContext('2d');
+const pick = document.createElement('canvas'); pick.width = 320; pick.height = 180;
+const pickCtx = pick.getContext('2d', { willReadFrequently: true });
+let pvRect = null;
+function drawPreviews() {
+  for (const c of [pvRawCtx, pvMatteCtx]) { c.fillStyle = '#000'; c.fillRect(0, 0, 320, 180); }
+  if (!peopleSrc) { pvRect = null; return; }
+  const { el, sw, sh } = peopleSrc;
+  const s = Math.min(320 / sw, 180 / sh), w = sw * s, h = sh * s, x = (320 - w) / 2, y = (180 - h) / 2;
+  pvRect = { x, y, w, h };
+  pvRawCtx.save();
+  if (S.mirror) { pvRawCtx.translate(320, 0); pvRawCtx.scale(-1, 1); }
+  pvRawCtx.drawImage(el, x, y, w, h); pvRawCtx.restore();
+  const k = S.key; pvRawCtx.fillStyle = 'rgba(229,72,77,0.4)';
+  if (k.cropL) pvRawCtx.fillRect(x, y, w * k.cropL, h);
+  if (k.cropR) pvRawCtx.fillRect(x + w * (1 - k.cropR), y, w * k.cropR, h);
+  if (k.cropT) pvRawCtx.fillRect(x, y, w, h * k.cropT);
+  if (keyer) { keyer.draw(true); pvMatteCtx.drawImage(keyer.canvas, x, y, w, h); keyer.draw(false); }
+}
+function sampleKey(points) {
+  if (!peopleSrc) return null;
+  pickCtx.drawImage(peopleSrc.el, 0, 0, 320, 180);
+  let r = 0, g = 0, b = 0, n = 0;
+  for (const [fx, fy] of points) {
+    const d = pickCtx.getImageData(clamp(Math.round(fx * 320) - 3, 0, 313), clamp(Math.round(fy * 180) - 3, 0, 173), 7, 7).data;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+  }
+  return rgbToHex(r / n, g / n, b / n);
+}
+function setKey(hex) {
+  if (!hex) return;
+  S.key.color = hex; S.key.sim = 0.14; S.key.smooth = 0.06;
+  syncInputs(); save();
+  toast('Green screen color set. If green still shows, raise Similarity.');
+}
+pvRaw.addEventListener('click', (e) => {
+  if (!pvRect) return;
+  const b = pvRaw.getBoundingClientRect();
+  let fx = ((e.clientX - b.left) / b.width * 320 - pvRect.x) / pvRect.w;
+  const fy = ((e.clientY - b.top) / b.height * 180 - pvRect.y) / pvRect.h;
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+  if (S.mirror) fx = 1 - fx;
+  setKey(sampleKey([[fx, fy]]));
+});
+$('#keyAuto').addEventListener('click', () => {
+  if (!peopleSrc) { toast('Start the camera first.'); return; }
+  setKey(sampleKey([[0.05, 0.08], [0.95, 0.08], [0.05, 0.45], [0.95, 0.45]]));
+});
+$('#keyReset').addEventListener('click', () => { Object.assign(S.key, clone(DEFAULTS.key)); syncInputs(); save(); });
+
+const getPath = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
+function setPath(p, v) { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], S)[last] = v; }
+const FMT = { n2: (v) => v.toFixed(2), pct: (v) => Math.round(v * 100) + '%', margin: (v) => (v === 0 ? 'Tight' : String(v)) };
+function syncInputs() {
+  $$('[data-bind]').forEach((el) => {
+    if (el === document.activeElement) return;
+    const v = getPath(el.dataset.bind);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
+  $$('output[data-for]').forEach((o) => { o.textContent = (FMT[o.dataset.fmt] || String)(getPath(o.dataset.for)); });
+}
+$$('[data-bind]').forEach((el) => el.addEventListener('input', () => {
+  const p = el.dataset.bind, cur = getPath(p);
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.type === 'range' || (typeof cur === 'number' && el.type !== 'checkbox')) v = Number(v);
+  setPath(p, v);
+  $$('output[data-for]').forEach((o) => { o.textContent = (FMT[o.dataset.fmt] || String)(getPath(o.dataset.for)); });
+  if (p === 'candles') drawThumbs();
+  if (p === 'useAI') applyAI();
+  save();
+}));
+function showLogo() {
+  for (const el of [$('#startLogo'), $('#homeLogo')]) {
+    if (logoImg) { el.src = logoImg.src; el.hidden = false; el.style.visibility = 'visible'; }
+    else { el.hidden = el.id === 'startLogo'; el.style.visibility = 'hidden'; }
+  }
+  $('#logoRemove').hidden = !logoImg;
+  $('#logoBtn').textContent = logoImg ? 'Replace your logo…' : 'Choose your logo…';
+}
+$('#logoBtn').addEventListener('click', () => $('#logoFile').click());
+$('#logoFile').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // Keep it small enough to remember in this browser.
+      const s = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      const im2 = new Image();
+      im2.onload = () => { logoImg = im2; showLogo(); };
+      im2.src = url;
+      try { localStorage.setItem(LOGO_KEY, url); } catch (err) { toast('Your logo works now, but it\u2019s too big to remember after a reload.'); }
+    };
+    img.onerror = () => toast('That file couldn\u2019t be opened as a picture. Try a PNG or JPG.');
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+$('#logoRemove').addEventListener('click', () => {
+  logoImg = null; showLogo();
+  try { localStorage.removeItem(LOGO_KEY); } catch (e) { /* ignore */ }
+});
+// AI on/off: off means green screen only and no hats, and nothing from MediaPipe loads.
+function applyAI() {
+  if (!S.useAI) {
+    if (S.bgMode !== 'green') setMode('green');
+    if (S.hat) S.hat = '';
+    heads.length = 0; aiLive = false;
+  }
+  $$('#modeSeg button').forEach((b) => { b.disabled = !S.useAI && b.dataset.mode !== 'green'; });
+  setHatStatus(); setAiStatus(); updatePressed(); syncInputs(); save();
+}
+$('#folderBtn').addEventListener('click', chooseFolder);
+$('#hatRetry').addEventListener('click', () => { pose = null; poseState = 'off'; loadPose(); });
+$('#camSel').addEventListener('input', (e) => { startCamera(e.target.value).catch((err) => toast(cameraError(err))); });
+$('#camStart').addEventListener('click', () => { startCamera(S.camId).then(() => hideStart()).catch((err) => toast(cameraError(err))); });
+$('#camTest').addEventListener('click', () => { useTest(); hideStart(); });
+function toggleSetup(force) {
+  setupOpen = force === undefined ? $('#setup').hidden : force;
+  $('#setup').hidden = !setupOpen;
+  if (setupOpen) syncInputs();
+}
+$('#btnSetup').addEventListener('click', () => toggleSetup());
+$('#setupClose').addEventListener('click', () => toggleSetup(false));
+
+$('#customBtn').addEventListener('click', () => $('#customFile').click());
+$('#customFile').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // Shrink big photos so they fit in browser storage and draw fast.
+      const s = Math.min(1, 1920 / img.naturalWidth), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.85);
+      const im2 = new Image();
+      im2.onload = () => { customImg = im2; $('#customRemove').hidden = false; buildBar(); setScene('custom'); };
+      im2.src = url;
+      try { localStorage.setItem('hanukkah-mirror.public.custom', url); } catch (err) { toast('Your picture works now, but it’s too big to remember after a reload.'); }
+    };
+    img.onerror = () => toast('That file couldn’t be opened as a picture. Try a JPG or PNG.');
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+$('#customRemove').addEventListener('click', () => {
+  customImg = null; $('#customRemove').hidden = true;
+  try { localStorage.removeItem('hanukkah-mirror.public.custom'); } catch (e) { /* ignore */ }
+  if (S.scene === 'custom') S.scene = 'lights';
+  buildBar(); save();
+});
+
+/* ---------- Full screen, hiding the bar, idle cursor, keys ---------- */
+
+function toggleFull() {
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) Promise.resolve(req.call(el)).catch(() => toast('Full screen isn’t available here.'));
+}
+function setBarHidden(h) {
+  S.barHidden = h; document.body.classList.toggle('bar-hidden', h); save();
+}
+$('#btnFull').addEventListener('click', toggleFull);
+$('#homeFull').addEventListener('click', toggleFull);
+$('#btnHome').addEventListener('click', showHome);
+$('#btnHide').addEventListener('click', () => setBarHidden(true));
+$('#peek').addEventListener('click', () => setBarHidden(false));
+$('#snap').addEventListener('click', takePhoto);
+let idleTimer = 0;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add('idle'), 2500);
+}
+document.addEventListener('mousemove', wake);
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tg = e.target;
+  if (tg.tagName === 'INPUT' && (tg.type === 'text' || tg.type === 'color')) return;
+  if (tg.tagName === 'SELECT') return;
+  if (e.key === 'Escape' && setupOpen) { toggleSetup(false); return; }
+  if (!$('#start').hidden) return;
+  const k = e.key.toLowerCase();
+  if (!busy && /^[1-9]$/.test(e.key)) { const sc = visibleScenes()[Number(e.key) - 1]; if (sc) { e.preventDefault(); chooseScene(sc.id); } return; }
+  if (k === 'p') { if (!homeOpen) showHome(); return; }
+  if (homeOpen) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); stepTile(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); stepTile(-1); }
+    else if (k === 'f') toggleFull();
+    else if (k === 's') toggleSetup();
+    return; // Space and Enter press the highlighted tile
+  }
+  if (e.key === ' ' || e.key === 'Enter') { if (tg.tagName === 'BUTTON' && e.key === 'Enter') return; e.preventDefault(); takePhoto(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); stepScene(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepScene(-1); }
+  else if (k === 'h') setBarHidden(!S.barHidden);
+  else if (k === 'f') toggleFull();
+  else if (k === 's') toggleSetup();
+});
+
+/* ---------- Start screen ---------- */
+
+function hideStart() {
+  const first = !$('#start').hidden;
+  $('#start').hidden = true; wake();
+  if (first) showHome(); // restarting the camera from setup shouldn't interrupt the mirror
+}
+async function begin(btn, green) {
+  ensureAudio();
+  const err = $('#startErr'); err.hidden = true;
+  if (!green && !S.useAI) { err.textContent = 'Without a green screen, the AI features are what cut people out of the background. Turn them on above, or use a green screen.'; err.hidden = false; return; }
+  setMode(green ? (S.useAI ? 'both' : 'green') : 'ai');
+  const label = btn.textContent; btn.textContent = 'Starting…';
+  try { await startCamera(S.camId); hideStart(); }
+  catch (e) { err.textContent = cameraError(e); err.hidden = false; }
+  btn.textContent = label;
+}
+$('#startGreen').addEventListener('click', () => begin($('#startGreen'), true));
+$('#startNoGreen').addEventListener('click', () => begin($('#startNoGreen'), false));
+$('#startTest').addEventListener('click', () => { ensureAudio(); if (!S.useAI) setMode('green'); useTest(); hideStart(); });
+
+/* ---------- Boot ---------- */
+
+try {
+  const c = localStorage.getItem('hanukkah-mirror.public.custom');
+  if (c) { const im = new Image(); im.onload = () => { customImg = im; $('#customRemove').hidden = false; buildBar(); }; im.src = c; }
+} catch (e) { /* ignore */ }
+if (!visibleScenes().some((s) => s.id === S.scene)) S.scene = 'lights';
+setMode(MODE_HINTS[S.bgMode] ? S.bgMode : 'both');
+setBarHidden(S.barHidden);
+buildBar();
+syncInputs();
+setFolderStatus();
+idbGet('photoDir').then(async (h) => {
+  if (!h) return;
+  photoDir = h;
+  let st = 'needs';
+  try { if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') st = 'ok'; } catch (e) { /* ignore */ }
+  setFolderStatus(st);
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawThumbs(); drawMagicIcons(); });
+try {
+  const l = localStorage.getItem(LOGO_KEY);
+  if (l) { const im = new Image(); im.onload = () => { logoImg = im; showLogo(); }; im.src = l; }
+} catch (e) { /* ignore */ }
+showLogo();
+applyAI();
+$('#phoneNote').hidden = !(window.matchMedia && matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 500px)').matches);
+if (!keyer) toast('This browser can’t remove the green screen. Open the page in Google Chrome.');
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
