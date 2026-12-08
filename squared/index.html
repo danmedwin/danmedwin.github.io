@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squared: squares and square roots, 1 to 25</title>
+<meta name="description" content="Flashcard practice for the squares of 1 through 25 and their square roots.">
+<meta name="theme-color" content="#F2F5FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1630" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23FFD84A'/%3E%3Cpath d='M0 11h32M0 21h32M11 0v32M21 0v32' stroke='%23132043' stroke-opacity='.35'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='17' font-weight='700' text-anchor='middle' fill='%23132043'%3En%C2%B2%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --paper: #F2F5FA;
+  --card: #FFFFFF;
+  --ink: #132043;
+  --muted: #55617F;
+  --line: #C6D1E6;
+  --accent: #1F4FD8;
+  --hi: #FFD84A;
+  --hi-ink: #132043;
+  --ok: #14804A;
+  --bad: #B93424;
+  --num: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0E1630;
+    --card: #17224A;
+    --ink: #EEF2FB;
+    --muted: #9CA8C9;
+    --line: #2F3E72;
+    --accent: #9DB8FF;
+    --ok: #5FD39A;
+    --bad: #FF9080;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.45 var(--ui);
+  min-height: 100dvh;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.wrap {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  font-size: 1.0625rem;
+}
+.btn.quiet { background: transparent; color: var(--ink); }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+.link {
+  background: none; border: 0; padding: 10px 4px; min-height: 44px;
+  color: var(--ink); font-weight: 600;
+  text-decoration: underline; text-decoration-color: var(--line);
+  text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+
+/* ---------- Setup ---------- */
+.masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 22px; }
+.masthead h1 {
+  font-family: var(--num); font-weight: 700;
+  font-size: clamp(2.6rem, 11vw, 3.6rem); line-height: .95; letter-spacing: -.02em; margin: 0;
+}
+.masthead h1 sup { font-size: .5em; vertical-align: .72em; margin-left: .04em; }
+.masthead p { margin: 8px 0 0; color: var(--muted); }
+
+fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+legend, .field-label { padding: 0; margin-bottom: 7px; font-weight: 650; font-size: .9375rem; }
+.seg {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--card);
+}
+.seg label { position: relative; display: block; }
+.seg label + label { border-left: 2px solid var(--ink); }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 48px; padding: 6px 8px; font-weight: 600; line-height: 1.2;
+}
+.seg span i { font-family: var(--num); font-style: normal; font-weight: 700; margin-right: .4em; font-size: 1.1em; }
+.seg input:checked + span { background: var(--ink); color: var(--paper); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: -5px; }
+
+.row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 18px; }
+.row > * { flex: 1 1 9rem; }
+.range { display: flex; align-items: center; gap: 8px; }
+.range span { color: var(--muted); }
+select {
+  min-height: 48px; flex: 1; min-width: 0; padding: 0 12px;
+  border: 2px solid var(--ink); border-radius: 10px; background: var(--card);
+  font-family: var(--num); font-weight: 700; font-size: 1.125rem;
+}
+.check {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; cursor: pointer;
+}
+.check input { width: 24px; height: 24px; accent-color: var(--ink); margin: 0; }
+
+.start { margin-top: 6px; }
+.trouble {
+  margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--line);
+}
+.trouble p { margin: 0 0 12px; color: var(--muted); }
+.trouble p strong { color: var(--ink); }
+.foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.foot a { color: var(--muted); font-size: .875rem; }
+
+/* ---------- Play ---------- */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.bar .link { padding-left: 0; }
+.status {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 6px 0 12px; font-variant-numeric: tabular-nums;
+}
+.status .where { color: var(--muted); font-weight: 600; }
+.tally { display: flex; gap: 16px; font-weight: 700; }
+.tally .ok { color: var(--ok); }
+.tally .bad { color: var(--bad); }
+
+.square {
+  position: relative;
+  width: min(100%, 46dvh, 22rem);
+  aspect-ratio: 1;
+  margin: 0 auto 16px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  display: grid; place-items: center;
+  overflow: hidden;
+  transition: background-color .18s ease;
+}
+.square svg.grid {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0;
+}
+.square svg.grid path { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
+.square.show svg.grid { opacity: 1; transition: opacity .25s ease; }
+.square.right { background: var(--hi); color: var(--hi-ink); }
+.square.right svg.grid path { stroke: rgba(19, 32, 67, .22); }
+.square.wrong svg.grid path { stroke: var(--bad); stroke-opacity: .4; }
+
+.face { position: relative; text-align: center; padding: 8px; }
+.expr {
+  font-family: var(--num); font-weight: 700; line-height: 1;
+  font-size: clamp(3.4rem, 19vw, 5.4rem); letter-spacing: -.01em;
+  font-variant-numeric: lining-nums;
+}
+.expr.small { font-size: clamp(2.3rem, 12.5vw, 3.5rem); }
+.expr sup { font-size: .5em; vertical-align: .78em; margin-left: .05em; }
+.rad { display: inline-flex; align-items: stretch; vertical-align: baseline; }
+.rad svg { width: .5em; height: auto; overflow: visible; flex: none; }
+.rad svg path { fill: none; stroke: currentColor; stroke-width: .07em; vector-effect: non-scaling-stroke; stroke-linejoin: miter; }
+.rad .of { border-top: .07em solid currentColor; padding: .1em .06em 0 .04em; }
+.note { margin-top: 14px; font-weight: 600; min-height: 1.45em; }
+.note s { opacity: .75; }
+
+.answer { display: flex; gap: 10px; }
+.answer input {
+  flex: 1; min-width: 0; min-height: 56px; padding: 0 16px;
+  border: 2px solid var(--ink); border-radius: 10px; background: var(--card);
+  font-family: var(--num); font-weight: 700; font-size: 1.75rem; text-align: center;
+}
+.answer input::placeholder { color: var(--muted); font-family: var(--ui); font-weight: 500; font-size: 1rem; }
+.answer .btn { min-height: 56px; min-width: 6.5rem; }
+
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice {
+  position: relative; min-height: 64px; border-radius: 10px;
+  border: 2px solid var(--ink); background: var(--card);
+  font-family: var(--num); font-weight: 700; font-size: 1.75rem;
+}
+.choice kbd {
+  position: absolute; left: 10px; top: 8px;
+  font: 600 .75rem var(--ui); color: var(--muted);
+}
+@media (hover: none) { .choice kbd { display: none; } }
+.choice:disabled { cursor: default; color: var(--muted); border-color: var(--line); }
+.choice.is-answer:disabled { background: var(--hi); color: var(--hi-ink); border-color: var(--ink); }
+.choice.is-miss:disabled { color: var(--bad); border-color: var(--bad); text-decoration: line-through; }
+.next { margin-top: 10px; }
+
+.verdict { min-height: 1.6em; margin: 12px 0 0; text-align: center; font-weight: 700; }
+.verdict.ok { color: var(--ok); }
+.verdict.bad { color: var(--bad); }
+
+/* ---------- Done ---------- */
+.done h2 { font-family: var(--num); font-size: 2.2rem; line-height: 1.1; margin: 18px 0 6px; }
+.done .sum { font-size: 1.125rem; margin: 0 0 20px; }
+.done h3 { font-size: .9375rem; margin: 0 0 10px; }
+.facts { list-style: none; padding: 0; margin: 0 0 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+.facts li {
+  font-family: var(--num); font-weight: 700; font-size: 1.125rem;
+  padding: 6px 12px; border: 2px solid var(--line); background: var(--card);
+}
+.facts sup { font-size: .6em; vertical-align: .6em; }
+.stack { display: grid; gap: 10px; }
+
+/* ---------- Chart ---------- */
+dialog {
+  border: 2px solid var(--ink); border-radius: 0; padding: 0;
+  background: var(--card); color: var(--ink);
+  width: min(34rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+}
+dialog::backdrop { background: rgba(10, 16, 40, .55); }
+.sheet { padding: 16px; }
+.sheet header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sheet h2 { font-size: 1.125rem; margin: 0; }
+.table { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.cell {
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 8px 4px; text-align: center; font-family: var(--num); line-height: 1.15;
+}
+.cell small { display: block; color: var(--muted); font-size: .875rem; }
+.cell small sup { font-size: .65em; vertical-align: .5em; }
+.cell b { font-size: 1.25rem; }
+.cell.flag { background: var(--hi); color: var(--hi-ink); }
+.cell.flag small { color: var(--hi-ink); }
+.sheet .key { color: var(--muted); font-size: .875rem; margin: 12px 0 4px; }
+.sheet .key i { display: inline-block; width: .8em; height: .8em; background: var(--hi); border: 1px solid var(--ink); vertical-align: -.05em; margin-right: .35em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .square, .square svg.grid { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Setup -->
+  <main id="setup">
+    <div class="masthead">
+      <div>
+        <h1>Squared<sup>2</sup></h1>
+        <p>Learn the squares of 1 through 25, and their square roots.</p>
+      </div>
+    </div>
+
+    <form id="form">
+      <fieldset>
+        <legend>Ask me for</legend>
+        <div class="seg">
+          <label><input type="radio" name="ask" value="sq"><span><i>n²</i>Squares</span></label>
+          <label><input type="radio" name="ask" value="rt"><span><i>√</i>Roots</span></label>
+          <label><input type="radio" name="ask" value="mix"><span>Both</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Order</legend>
+        <div class="seg">
+          <label><input type="radio" name="order" value="seq"><span>In order</span></label>
+          <label><input type="radio" name="order" value="rand"><span>Shuffled</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Answer by</legend>
+        <div class="seg">
+          <label><input type="radio" name="answer" value="type"><span>Typing</span></label>
+          <label><input type="radio" name="answer" value="mc"><span>Multiple choice</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Session</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="once"><span>Once through</span></label>
+          <label><input type="radio" name="mode" value="endless"><span>Endless</span></label>
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <div>
+          <div class="field-label" id="rangeLabel">Numbers</div>
+          <div class="range" role="group" aria-labelledby="rangeLabel">
+            <select id="lo" aria-label="From"></select>
+            <span>to</span>
+            <select id="hi" aria-label="To"></select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="score"> Keep score</label>
+      </div>
+
+      <button class="btn block start" type="submit" id="startBtn">Start</button>
+    </form>
+
+    <section class="trouble" id="troubleBox" hidden>
+      <p id="troubleText"></p>
+      <button class="btn quiet block" type="button" id="reviewBtn">Practice my misses</button>
+    </section>
+
+    <div class="foot">
+      <button class="link" type="button" data-chart>See all 25 squares</button>
+      <a href="https://techrabbi.org">techrabbi.org</a>
+    </div>
+  </main>
+
+  <!-- Play -->
+  <main id="play" hidden>
+    <div class="bar">
+      <button class="link" type="button" id="endBtn">End session</button>
+      <button class="link" type="button" data-chart>Peek at chart</button>
+    </div>
+    <div class="status">
+      <span class="where" id="where"></span>
+      <span class="tally" id="tally">
+        <span class="ok"><span aria-hidden="true">✓ </span><span id="nRight">0</span><span class="sr"> correct</span></span>
+        <span class="bad"><span aria-hidden="true">✗ </span><span id="nWrong">0</span><span class="sr"> incorrect</span></span>
+      </span>
+    </div>
+
+    <div class="square" id="square">
+      <svg class="grid" id="grid" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <div class="face">
+        <div class="expr" id="expr"></div>
+        <div class="note" id="note"></div>
+      </div>
+    </div>
+
+    <form class="answer" id="typeForm" autocomplete="off">
+      <input id="typed" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Your answer" aria-label="Your answer" enterkeyhint="go">
+      <button class="btn" type="submit" id="checkBtn">Check</button>
+    </form>
+
+    <div id="mcBox" hidden>
+      <div class="choices" id="choices"></div>
+      <button class="btn block next" type="button" id="nextBtn" hidden>Next</button>
+    </div>
+
+    <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
+  </main>
+
+  <!-- Done -->
+  <main id="done" class="done" hidden>
+    <h2 id="doneTitle"></h2>
+    <p class="sum" id="doneSum"></p>
+    <div id="missedBox" hidden>
+      <h3>Missed this session</h3>
+      <ul class="facts" id="missedList"></ul>
+    </div>
+    <div class="stack">
+      <button class="btn block" type="button" id="doneReview" hidden>Practice my misses</button>
+      <button class="btn block" type="button" id="againBtn">Go again</button>
+      <button class="btn quiet block" type="button" id="backBtn">Change settings</button>
+    </div>
+  </main>
+</div>
+
+<dialog id="chart" aria-labelledby="chartTitle">
+  <div class="sheet">
+    <header>
+      <h2 id="chartTitle">Squares, 1 to 25</h2>
+      <button class="link" type="button" id="chartClose">Close</button>
+    </header>
+    <div class="table" id="table"></div>
+    <p class="key" id="chartKey"><i></i>Numbers you have missed and not yet cleared.</p>
+    <button class="link" type="button" id="resetBtn">Clear saved progress</button>
+  </div>
+</dialog>
+
+<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
+
+<script>
+(function () {
+  'use strict';
+  var MAX = 25, KEY = 'squared.v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Saved state ---------- */
+  var defaults = { ask: 'sq', order: 'seq', answer: 'type', mode: 'once', lo: 1, hi: MAX, score: true };
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+  var settings = Object.assign({}, defaults, saved.settings || {});
+  var stats = saved.stats || {};   // "sq17" -> { r, w, streak, trouble }
+  settings.lo = clamp(settings.lo | 0, 1, MAX); settings.hi = clamp(settings.hi | 0, 1, MAX);
+  if (settings.lo > settings.hi) { var t = settings.lo; settings.lo = settings.hi; settings.hi = t; }
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ settings: settings, stats: stats })); } catch (e) {}
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x;
+    }
+    return a;
+  }
+
+  /* ---------- Facts ---------- */
+  function id(f) { return f.dir + f.n; }
+  function answerOf(f) { return f.dir === 'sq' ? f.n * f.n : f.n; }
+  function radical(v) {
+    return '<span class="rad"><svg viewBox="0 0 50 100" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M2 58 L14 52 L28 96 L50 0"/></svg><span class="of">' + v + '</span></span>';
+  }
+  function promptHTML(f) { return f.dir === 'sq' ? f.n + '<sup>2</sup>' : radical(f.n * f.n); }
+  function promptText(f) { return f.dir === 'sq' ? f.n + ' squared' : 'the square root of ' + (f.n * f.n); }
+  function factHTML(f) { return promptHTML(f) + ' = ' + answerOf(f); }
+  function troubleFacts() {
+    var out = [];
+    ['sq', 'rt'].forEach(function (d) {
+      for (var n = 1; n <= MAX; n++) if (stats[d + n] && stats[d + n].trouble) out.push({ dir: d, n: n });
+    });
+    return out;
+  }
+  function record(f, right) {
+    var s = stats[id(f)] || (stats[id(f)] = { r: 0, w: 0, streak: 0, trouble: false });
+    if (right) { s.r++; s.streak++; if (s.trouble && s.streak >= 2) s.trouble = false; }
+    else { s.w++; s.streak = 0; s.trouble = true; }
+    persist();
+  }
+  function buildDeck() {
+    var dirs = settings.ask === 'mix' ? ['sq', 'rt'] : [settings.ask], deck = [];
+    dirs.forEach(function (d) { for (var n = settings.lo; n <= settings.hi; n++) deck.push({ dir: d, n: n }); });
+    return settings.order === 'rand' ? shuffle(deck) : deck;
+  }
+  function choicesFor(f) {
+    var ans = answerOf(f), pool = {};
+    function add(v) { if (v > 0 && v !== ans) pool[v] = 1; }
+    [-3, -2, -1, 1, 2, 3].forEach(function (d) { var m = f.n + d; if (m >= 1) add(f.dir === 'sq' ? m * m : m); });
+    if (f.dir === 'sq') { [-20, -10, 10, 20].forEach(function (d) { add(ans + d); }); add(f.n * (f.n + 1)); add(f.n * (f.n - 1)); }
+    else { add(f.n + 10); add(f.n - 10); }
+    var picks = shuffle(Object.keys(pool).map(Number)).slice(0, 3);
+    picks.push(ans);
+    return picks.sort(function (a, b) { return a - b; });
+  }
+
+  /* ---------- Screens ---------- */
+  var screens = { setup: $('setup'), play: $('play'), done: $('done') };
+  function show(name) {
+    Object.keys(screens).forEach(function (k) { screens[k].hidden = k !== name; });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Setup ---------- */
+  var form = $('form'), lo = $('lo'), hi = $('hi');
+  for (var n = 1; n <= MAX; n++) { lo.add(new Option(n, n)); hi.add(new Option(n, n)); }
+  function paintSetup() {
+    ['ask', 'order', 'answer', 'mode'].forEach(function (name) {
+      form.elements[name].value = settings[name];
+    });
+    lo.value = settings.lo; hi.value = settings.hi; $('score').checked = !!settings.score;
+    var tf = troubleFacts();
+    $('troubleBox').hidden = tf.length === 0;
+    $('troubleText').innerHTML = '<strong>' + tf.length + (tf.length === 1 ? ' card' : ' cards') +
+      ' to work on.</strong> A card you miss is saved here until you get it right twice in a row.';
+  }
+  form.addEventListener('change', function () {
+    ['ask', 'order', 'answer', 'mode'].forEach(function (name) { settings[name] = form.elements[name].value; });
+    var a = +lo.value, b = +hi.value;
+    if (a > b) { var x = a; a = b; b = x; lo.value = a; hi.value = b; }
+    settings.lo = a; settings.hi = b; settings.score = $('score').checked;
+    persist();
+  });
+  form.addEventListener('submit', function (e) { e.preventDefault(); start('normal'); });
+  $('reviewBtn').addEventListener('click', function () { start('review'); });
+  $('doneReview').addEventListener('click', function () { start('review'); });
+  $('againBtn').addEventListener('click', function () { start(session && session.mode === 'review' && troubleFacts().length ? 'review' : 'normal'); });
+  $('backBtn').addEventListener('click', function () { paintSetup(); show('setup'); });
+
+  /* ---------- Session ---------- */
+  var session = null, timer = null;
+  var square = $('square'), expr = $('expr'), note = $('note'), verdict = $('verdict');
+  var typed = $('typed'), typeForm = $('typeForm'), checkBtn = $('checkBtn');
+  var mcBox = $('mcBox'), choicesEl = $('choices'), nextBtn = $('nextBtn');
+
+  function start(mode) {
+    var deck = mode === 'review' ? shuffle(troubleFacts()) : buildDeck();
+    if (!deck.length) { paintSetup(); show('setup'); return; }
+    session = {
+      mode: mode, deck: deck, i: 0, seen: 0, right: 0, wrong: 0, missed: {}, answered: false,
+      endless: mode === 'normal' && settings.mode === 'endless'
+    };
+    $('tally').hidden = !settings.score;
+    typeForm.hidden = settings.answer !== 'type';
+    mcBox.hidden = settings.answer !== 'mc';
+    show('play');
+    ask();
+  }
+
+  function ask() {
+    clearTimeout(timer);
+    if (session.i >= session.deck.length) {
+      if (!session.endless) return finish();
+      var last = session.deck[session.deck.length - 1];
+      session.deck = buildDeck(); session.i = 0;
+      if (session.deck.length > 1 && id(session.deck[0]) === id(last)) session.deck.push(session.deck.shift());
+    }
+    var f = session.deck[session.i];
+    session.answered = false; session.seen++;
+    square.className = 'square';
+    expr.className = 'expr';
+    expr.innerHTML = promptHTML(f);
+    expr.setAttribute('aria-label', promptText(f));
+    note.textContent = '';
+    verdict.textContent = ''; verdict.className = 'verdict';
+    $('where').textContent = session.mode === 'review'
+      ? (session.deck.length - session.i) + ' left to review'
+      : session.endless ? 'Card ' + session.seen : session.seen + ' of ' + session.deck.length;
+    $('nRight').textContent = session.right; $('nWrong').textContent = session.wrong;
+
+    if (settings.answer === 'type') {
+      typed.value = ''; typed.readOnly = false; checkBtn.textContent = 'Check';
+      typed.focus({ preventScroll: true });
+    } else {
+      nextBtn.hidden = true;
+      choicesEl.innerHTML = '';
+      choicesFor(f).forEach(function (v, k) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'choice'; b.dataset.v = v;
+        b.innerHTML = '<kbd aria-hidden="true">' + (k + 1) + '</kbd>' + v;
+        b.addEventListener('click', function () { grade(v); });
+        choicesEl.appendChild(b);
+      });
+    }
+  }
+
+  function drawGrid(n) {
+    var d = '';
+    for (var k = 1; k < n; k++) d += 'M' + k + ' 0V' + n + 'M0 ' + k + 'H' + n;
+    var g = $('grid');
+    g.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+    g.firstElementChild.setAttribute('d', d);
+  }
+
+  function grade(given) {
+    if (session.answered) return;
+    var f = session.deck[session.i], ans = answerOf(f), right = given === ans;
+    session.answered = true;
+    record(f, right);
+    if (right) session.right++;
+    else {
+      session.wrong++; session.missed[id(f)] = f;
+      if (session.mode === 'review') session.deck.push(f);
+    }
+    $('nRight').textContent = session.right; $('nWrong').textContent = session.wrong;
+
+    drawGrid(f.n);
+    square.className = 'square show ' + (right ? 'right' : 'wrong');
+    expr.className = 'expr small';
+    expr.innerHTML = factHTML(f);
+    expr.setAttribute('aria-label', promptText(f) + ' is ' + ans);
+    note.innerHTML = f.n + ' × ' + f.n + ' = ' + (f.n * f.n);
+    verdict.className = 'verdict ' + (right ? 'ok' : 'bad');
+    verdict.textContent = right ? 'Correct' : 'Not quite. You answered ' + given + '.';
+
+    if (settings.answer === 'type') {
+      typed.readOnly = true; checkBtn.textContent = 'Next';
+    } else {
+      Array.prototype.forEach.call(choicesEl.children, function (b) {
+        b.disabled = true;
+        if (+b.dataset.v === ans) b.classList.add('is-answer');
+        else if (+b.dataset.v === given) b.classList.add('is-miss');
+      });
+      nextBtn.hidden = false;
+      if (!right) nextBtn.focus({ preventScroll: true });
+    }
+    if (right) timer = setTimeout(next, 1100);
+  }
+
+  function next() {
+    if (!session || !session.answered) return;
+    clearTimeout(timer);
+    session.i++;
+    ask();
+  }
+
+  typeForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (session.answered) return next();
+    var raw = typed.value.trim();
+    if (!/^\d+$/.test(raw)) { typed.focus(); return; }
+    grade(parseInt(raw, 10));
+  });
+  typed.addEventListener('input', function () { typed.value = typed.value.replace(/\D/g, ''); });
+  nextBtn.addEventListener('click', next);
+  $('endBtn').addEventListener('click', finish);
+
+  document.addEventListener('keydown', function (e) {
+    if (screens.play.hidden || $('chart').open || settings.answer !== 'mc' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!session.answered && e.key >= '1' && e.key <= '4') {
+      var b = choicesEl.children[+e.key - 1];
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (session.answered && e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+      e.preventDefault(); next();
+    }
+  });
+
+  function finish() {
+    clearTimeout(timer);
+    var s = session, total = s.right + s.wrong, missed = Object.keys(s.missed).map(function (k) { return s.missed[k]; });
+    $('doneTitle').textContent = total === 0 ? 'No cards answered'
+      : s.mode === 'review' ? 'Review finished'
+      : missed.length === 0 ? 'A clean run' : 'Session finished';
+    $('doneSum').textContent = total === 0 ? 'Start a session whenever you are ready.'
+      : settings.score ? s.right + ' correct, ' + s.wrong + ' incorrect, out of ' + total + (total === 1 ? ' card.' : ' cards.')
+      : 'You answered ' + total + (total === 1 ? ' card.' : ' cards.');
+    $('missedBox').hidden = missed.length === 0;
+    $('missedList').innerHTML = missed.sort(function (a, b) { return a.n - b.n; })
+      .map(function (f) { return '<li>' + factHTML(f) + '</li>'; }).join('');
+    var left = troubleFacts().length;
+    var dr = $('doneReview');
+    dr.hidden = left === 0;
+    dr.textContent = 'Practice my misses (' + left + ')';
+    $('againBtn').className = left ? 'btn quiet block' : 'btn block';
+    show('done');
+    (left ? dr : $('againBtn')).focus({ preventScroll: true });
+  }
+
+  /* ---------- Chart ---------- */
+  var chart = $('chart'), resetBtn = $('resetBtn'), armed = false;
+  function paintChart() {
+    var html = '', any = false;
+    for (var n = 1; n <= MAX; n++) {
+      var flag = (stats['sq' + n] && stats['sq' + n].trouble) || (stats['rt' + n] && stats['rt' + n].trouble);
+      any = any || flag;
+      html += '<div class="cell' + (flag ? ' flag' : '') + '"><small>' + n + '<sup>2</sup></small><b>' + (n * n) + '</b></div>';
+    }
+    $('table').innerHTML = html;
+    $('chartKey').hidden = !any;
+    armed = false; resetBtn.textContent = 'Clear saved progress';
+    resetBtn.hidden = Object.keys(stats).length === 0;
+  }
+  document.querySelectorAll('[data-chart]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      paintChart();
+      if (chart.showModal) chart.showModal(); else chart.setAttribute('open', '');
+    });
+  });
+  function closeChart() { if (chart.close) chart.close(); else chart.removeAttribute('open'); }
+  $('chartClose').addEventListener('click', closeChart);
+  chart.addEventListener('click', function (e) { if (e.target === chart) closeChart(); });
+  chart.addEventListener('close', function () {
+    if (!screens.setup.hidden) paintSetup();
+    if (!screens.play.hidden && settings.answer === 'type' && session && !session.answered) typed.focus({ preventScroll: true });
+  });
+  resetBtn.addEventListener('click', function () {
+    if (!armed) { armed = true; resetBtn.textContent = 'Tap again to clear your saved misses'; return; }
+    stats = {}; persist(); paintChart();
+  });
+
+  paintSetup();
+})();
+</script>
+</body>
+</html>
