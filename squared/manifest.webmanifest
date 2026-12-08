@@ -1,0 +1,14 @@
+{
+  "name": "Squared",
+  "short_name": "Squared",
+  "description": "Flashcard practice for the squares of 1 through 25 and their square roots.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F5FA",
+  "theme_color": "#F2F5FA",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
