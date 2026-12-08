@@ -48,7 +48,7 @@ body {
   min-height: 100dvh;
 }
 button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
@@ -139,6 +139,7 @@ select {
 .tally { display: flex; gap: 16px; font-weight: 700; }
 .tally .ok { color: var(--ok); }
 .tally .bad { color: var(--bad); }
+.tally .dk { color: var(--muted); }
 
 .square {
   position: relative;
@@ -157,6 +158,9 @@ select {
 }
 .square svg.grid path { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
 .square.show svg.grid { opacity: 1; transition: opacity .25s ease; }
+.square.compact { width: min(100%, 31dvh, 22rem); }
+.square.compact .expr.small { font-size: clamp(1.7rem, 8.6vw, 2.5rem); }
+.square.compact .note { margin-top: 8px; }
 .square.right { background: var(--hi); color: var(--hi-ink); }
 .square.right svg.grid path { stroke: rgba(19, 32, 67, .22); }
 .square.wrong svg.grid path { stroke: var(--bad); stroke-opacity: .4; }
@@ -167,6 +171,7 @@ select {
   font-size: clamp(3.4rem, 19vw, 5.4rem); letter-spacing: -.01em;
   font-variant-numeric: lining-nums;
 }
+.expr { white-space: nowrap; }
 .expr.small { font-size: clamp(2.3rem, 12.5vw, 3.5rem); }
 .expr sup { font-size: .5em; vertical-align: .78em; margin-left: .05em; }
 .rad { display: inline-flex; align-items: stretch; vertical-align: baseline; }
@@ -200,6 +205,13 @@ select {
 .choice.is-answer:disabled { background: var(--hi); color: var(--hi-ink); border-color: var(--ink); }
 .choice.is-miss:disabled { color: var(--bad); border-color: var(--bad); text-decoration: line-through; }
 .next { margin-top: 10px; }
+
+.tip {
+  background: var(--hi); color: var(--hi-ink);
+  border: 2px solid var(--ink); padding: 14px 16px 16px; margin-bottom: 10px;
+}
+.tip h3 { margin: 0 0 4px; font-size: .9375rem; }
+.tip p { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
 
 .verdict { min-height: 1.6em; margin: 12px 0 0; text-align: center; font-weight: 700; }
 .verdict.ok { color: var(--ok); }
@@ -321,13 +333,14 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
   <main id="play" hidden>
     <div class="bar">
       <button class="link" type="button" id="endBtn">End session</button>
-      <button class="link" type="button" data-chart>Peek at chart</button>
+      <button class="link" type="button" id="dkBtn">I don't know</button>
     </div>
     <div class="status">
       <span class="where" id="where"></span>
       <span class="tally" id="tally">
         <span class="ok"><span aria-hidden="true">✓ </span><span id="nRight">0</span><span class="sr"> correct</span></span>
         <span class="bad"><span aria-hidden="true">✗ </span><span id="nWrong">0</span><span class="sr"> incorrect</span></span>
+        <span class="dk"><span aria-hidden="true">? </span><span id="nSkip">0</span><span class="sr"> didn't know</span></span>
       </span>
     </div>
 
@@ -349,6 +362,14 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
       <button class="btn block next" type="button" id="nextBtn" hidden>Next</button>
     </div>
 
+    <div id="tipBox" hidden>
+      <aside class="tip" aria-labelledby="tipTitle">
+        <h3 id="tipTitle">How to remember it</h3>
+        <p id="tipText"></p>
+      </aside>
+      <button class="btn block" type="button" id="tipNext">Next</button>
+    </div>
+
     <p class="verdict" id="verdict" role="status" aria-live="polite"></p>
   </main>
 
@@ -359,6 +380,10 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
     <div id="missedBox" hidden>
       <h3>Missed this session</h3>
       <ul class="facts" id="missedList"></ul>
+    </div>
+    <div id="unknownBox" hidden>
+      <h3>Didn't know this session</h3>
+      <ul class="facts" id="unknownList"></ul>
     </div>
     <div class="stack">
       <button class="btn block" type="button" id="doneReview" hidden>Practice my misses</button>
@@ -407,6 +432,22 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
     }
     return a;
   }
+
+  /* ---------- Memory tips, 14 and up ---------- */
+  var TIPS = {
+    14: '13² is 169. Swap the 6 and the 9 and you have 14²: 196. It also sits just 4 short of 200.',
+    15: 'Any number ending in 5 is a gift. Multiply the 1 by the next number up, 1 × 2 = 2, then stick 25 on the end: 225.',
+    16: 'Sweet sixteen is a computer\'s favorite number. 16² is 2 doubled eight times over, which makes 256: the number of values in a single byte.',
+    17: 'You know the old joke: 7 ate 9. Seventeen copied it. Two ate nine: 289.',
+    18: '18 is two 9s. Start with 9² = 81 and double it twice: 162, then 324.',
+    19: 'A Go board is 19 lines by 19 lines, with 361 points to play on. That is one more than the 360 degrees in a full circle.',
+    20: 'The friendly one. 2 × 2 = 4, and both zeros come along for the ride: 400.',
+    21: '12² is 144. Flip 12 around to get 21, and its square flips too: 441.',
+    22: '22 reads the same forward and backward, and so does its square: 484. Check it with 11² = 121, times 4.',
+    23: '23 is 2 short of 25, so use 25 × 21 = 525 and add 2 × 2 = 4. That makes 529, like the college savings plan: 23 squared pays for college.',
+    24: '24 is two dozen. A dozen dozen is 144, and two dozen squared needs four of those: 576.',
+    25: 'Ends in 5 again: 2 × 3 = 6, then stick 25 on the end for 625. It is a square that ends with its own root.'
+  };
 
   /* ---------- Facts ---------- */
   function id(f) { return f.dir + f.n; }
@@ -485,17 +526,19 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
   var square = $('square'), expr = $('expr'), note = $('note'), verdict = $('verdict');
   var typed = $('typed'), typeForm = $('typeForm'), checkBtn = $('checkBtn');
   var mcBox = $('mcBox'), choicesEl = $('choices'), nextBtn = $('nextBtn');
+  var tipBox = $('tipBox'), dkBtn = $('dkBtn');
+  function paintTally() {
+    $('nRight').textContent = session.right; $('nWrong').textContent = session.wrong; $('nSkip').textContent = session.skip;
+  }
 
   function start(mode) {
     var deck = mode === 'review' ? shuffle(troubleFacts()) : buildDeck();
     if (!deck.length) { paintSetup(); show('setup'); return; }
     session = {
-      mode: mode, deck: deck, i: 0, seen: 0, right: 0, wrong: 0, missed: {}, answered: false,
+      mode: mode, deck: deck, i: 0, seen: 0, right: 0, wrong: 0, skip: 0, missed: {}, unknown: {}, answered: false,
       endless: mode === 'normal' && settings.mode === 'endless'
     };
     $('tally').hidden = !settings.score;
-    typeForm.hidden = settings.answer !== 'type';
-    mcBox.hidden = settings.answer !== 'mc';
     show('play');
     ask();
   }
@@ -519,7 +562,11 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
     $('where').textContent = session.mode === 'review'
       ? (session.deck.length - session.i) + ' left to review'
       : session.endless ? 'Card ' + session.seen : session.seen + ' of ' + session.deck.length;
-    $('nRight').textContent = session.right; $('nWrong').textContent = session.wrong;
+    paintTally();
+    typeForm.hidden = settings.answer !== 'type';
+    mcBox.hidden = settings.answer !== 'mc';
+    tipBox.hidden = true;
+    dkBtn.style.visibility = '';
 
     if (settings.answer === 'type') {
       typed.value = ''; typed.readOnly = false; checkBtn.textContent = 'Check';
@@ -547,27 +594,50 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
 
   function grade(given) {
     if (session.answered) return;
-    var f = session.deck[session.i], ans = answerOf(f), right = given === ans;
-    session.answered = true;
+    var f = session.deck[session.i], right = given === answerOf(f);
     record(f, right);
     if (right) session.right++;
     else {
       session.wrong++; session.missed[id(f)] = f;
       if (session.mode === 'review') session.deck.push(f);
     }
-    $('nRight').textContent = session.right; $('nWrong').textContent = session.wrong;
+    reveal(f, right ? 'right' : 'wrong', given);
+  }
+
+  // "I don't know": shows the answer, counts on its own, and is not saved as a miss.
+  function dontKnow() {
+    if (!session || session.answered) return;
+    var f = session.deck[session.i];
+    session.skip++; session.unknown[id(f)] = f;
+    if (session.mode === 'review') session.deck.push(f);
+    reveal(f, 'skip');
+  }
+
+  function reveal(f, kind, given) {
+    var ans = answerOf(f), right = kind === 'right';
+    session.answered = true;
+    paintTally();
+    dkBtn.style.visibility = 'hidden';
 
     drawGrid(f.n);
-    square.className = 'square show ' + (right ? 'right' : 'wrong');
+    square.className = 'square show ' + kind + (kind !== 'right' && TIPS[f.n] ? ' compact' : '');
     expr.className = 'expr small';
     expr.innerHTML = factHTML(f);
     expr.setAttribute('aria-label', promptText(f) + ' is ' + ans);
     note.innerHTML = f.n + ' × ' + f.n + ' = ' + (f.n * f.n);
-    verdict.className = 'verdict ' + (right ? 'ok' : 'bad');
-    verdict.textContent = right ? 'Correct' : 'Not quite. You answered ' + given + '.';
+    verdict.className = 'verdict' + (right ? ' ok' : kind === 'wrong' ? ' bad' : '');
+    verdict.textContent = right ? 'Correct' : kind === 'wrong' ? 'Not quite. You answered ' + given + '.' : 'Now you know.';
 
-    if (settings.answer === 'type') {
+    var tip = !right && TIPS[f.n];
+    if (tip) {
+      typed.blur();
+      typeForm.hidden = true; mcBox.hidden = true;
+      $('tipText').textContent = tip;
+      tipBox.hidden = false;
+      $('tipNext').focus({ preventScroll: true });
+    } else if (settings.answer === 'type') {
       typed.readOnly = true; checkBtn.textContent = 'Next';
+      if (kind === 'skip') checkBtn.focus({ preventScroll: true });
     } else {
       Array.prototype.forEach.call(choicesEl.children, function (b) {
         b.disabled = true;
@@ -596,30 +666,38 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
   });
   typed.addEventListener('input', function () { typed.value = typed.value.replace(/\D/g, ''); });
   nextBtn.addEventListener('click', next);
+  $('tipNext').addEventListener('click', next);
+  dkBtn.addEventListener('click', dontKnow);
   $('endBtn').addEventListener('click', finish);
 
   document.addEventListener('keydown', function (e) {
-    if (screens.play.hidden || $('chart').open || settings.answer !== 'mc' || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!session.answered && e.key >= '1' && e.key <= '4') {
+    if (screens.play.hidden || $('chart').open || e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = e.target.tagName;
+    if (!session.answered && settings.answer === 'mc' && e.key >= '1' && e.key <= '4') {
       var b = choicesEl.children[+e.key - 1];
       if (b) { e.preventDefault(); b.click(); }
-    } else if (session.answered && e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+    } else if (session.answered && e.key === 'Enter' && tag !== 'BUTTON' && tag !== 'INPUT') {
       e.preventDefault(); next();
     }
   });
 
   function finish() {
     clearTimeout(timer);
-    var s = session, total = s.right + s.wrong, missed = Object.keys(s.missed).map(function (k) { return s.missed[k]; });
+    var s = session, total = s.right + s.wrong + s.skip;
+    function list(o) { return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return a.n - b.n; }); }
+    function items(a) { return a.map(function (f) { return '<li>' + factHTML(f) + '</li>'; }).join(''); }
+    var missed = list(s.missed), unknown = list(s.unknown);
     $('doneTitle').textContent = total === 0 ? 'No cards answered'
       : s.mode === 'review' ? 'Review finished'
-      : missed.length === 0 ? 'A clean run' : 'Session finished';
+      : missed.length + unknown.length === 0 ? 'A clean run' : 'Session finished';
     $('doneSum').textContent = total === 0 ? 'Start a session whenever you are ready.'
-      : settings.score ? s.right + ' correct, ' + s.wrong + ' incorrect, out of ' + total + (total === 1 ? ' card.' : ' cards.')
-      : 'You answered ' + total + (total === 1 ? ' card.' : ' cards.');
+      : settings.score ? s.right + ' correct, ' + s.wrong + ' incorrect, ' + (s.skip ? s.skip + ' didn\'t know, ' : '') +
+          'out of ' + total + (total === 1 ? ' card.' : ' cards.')
+      : 'You went through ' + total + (total === 1 ? ' card.' : ' cards.');
     $('missedBox').hidden = missed.length === 0;
-    $('missedList').innerHTML = missed.sort(function (a, b) { return a.n - b.n; })
-      .map(function (f) { return '<li>' + factHTML(f) + '</li>'; }).join('');
+    $('missedList').innerHTML = items(missed);
+    $('unknownBox').hidden = unknown.length === 0;
+    $('unknownList').innerHTML = items(unknown);
     var left = troubleFacts().length;
     var dr = $('doneReview');
     dr.hidden = left === 0;
