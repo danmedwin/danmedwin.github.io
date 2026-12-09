@@ -433,22 +433,34 @@ dialog::backdrop { background: rgba(10, 16, 40, .55); }
     return a;
   }
 
-  /* ---------- Memory tips, 14 and up ---------- */
+  /* ---------- Memory stories ---------- */
   var TIPS = {
-    14: '13² is 169. Swap the 6 and the 9 and you have 14²: 196. It also sits just 4 short of 200.',
-    15: 'Any number ending in 5 is a gift. Multiply the 1 by the next number up, 1 × 2 = 2, then stick 25 on the end: 225.',
-    16: 'Sweet sixteen is a computer\'s favorite number. 16² is 2 doubled eight times over, which makes 256: the number of values in a single byte.',
+    1: 'One is the loneliest number. It multiplied itself hoping for company and got 1. Still just one.',
+    2: 'Two friends each brought 2 cookies to share. 4 cookies, gone in a minute.',
+    3: 'Tic-tac-toe: 3 rows of 3 make 9 squares, and somehow it always ends in a tie.',
+    4: 'A 4 × 4 truck is parked in the driveway. You have to be 16 to drive it.',
+    5: 'Five nickels, 5 cents each, clink into your hand. Trade them in for one quarter: 25.',
+    6: 'Six friends each brought a six-pack of soda to the party. 36 cans, and nobody brought ice.',
+    7: 'Seven weeks of 7 days each: the 49 days of counting the Omer, from Passover to Shavuot.',
+    8: 'I ate and I ate until I got sick on the floor: 8 times 8 is 64.',
+    9: 'A sudoku puzzle is 9 boxes by 9: 81 little squares, and you always get stuck on the last one.',
+    10: 'Ten friends each chipped in a 10 and traded the pile for one crisp 100-dollar bill.',
+    11: 'Two skinny 1s stood side by side. When they squared up, a 2 squeezed in between them: 121.',
+    12: 'A baker ordered a dozen dozen eggs. That is called a gross, 144 eggs, and it really was gross when she dropped them.',
+    13: 'Becoming a bar or bat mitzvah at 13: 1 Torah portion, 6 months of practice, 9 relatives crying happy tears. 1, 6, 9: 169.',
+    14: 'On Valentine\'s Day, the 14th, someone ordered 200 roses for their crush. The florist\'s cat ate 4 of them. 196 roses arrived.',
+    15: 'At the quinceañera, the DJ played 2 slow songs, 2 fast songs, and then 5 straight hours of her uncle\'s requests. 2, 2, 5: 225.',
+    16: 'Sweet sixteen, brand-new license. The first drive: 2 friends in the back, 5 dollars of gas, 6 wrong turns. 2, 5, 6: 256.',
     17: 'You know the old joke: 7 ate 9. Seventeen copied it. Two ate nine: 289.',
-    18: '18 is two 9s. Start with 9² = 81 and double it twice: 162, then 324.',
-    19: 'A Go board is 19 lines by 19 lines, with 361 points to play on. That is one more than the 360 degrees in a full circle.',
-    20: 'The friendly one. 2 × 2 = 4, and both zeros come along for the ride: 400.',
-    21: '12² is 144. Flip 12 around to get 21, and its square flips too: 441.',
-    22: '22 reads the same forward and backward, and so does its square: 484. Check it with 11² = 121, times 4.',
-    23: '23 is 2 short of 25, so use 25 × 21 = 525 and add 2 × 2 = 4. That makes 529, like the college savings plan: 23 squared pays for college.',
-    24: '24 is two dozen. A dozen dozen is 144, and two dozen squared needs four of those: 576.',
-    25: 'Ends in 5 again: 2 × 3 = 6, then stick 25 on the end for 625. It is a square that ends with its own root.'
+    18: 'The night she turned 18, she set an alarm for 3:24 in the morning, just because nobody could tell her not to. 324.',
+    19: 'Nineteen is the last teenage year. Spin all the way around for one last look, 360 degrees, then take 1 step forward. 361.',
+    20: 'A 20-dollar bill walked into an arcade and came out as 400 nickels.',
+    21: 'In blackjack, 21 wins. The winner was holding 4 aces and 4 kings, and got 1 very suspicious look from the dealer. 4, 4, 1: 441.',
+    22: 'The twins, a pair of 2s, each ordered 4 slices of pizza. One twin finished first and started in on the other plate. Four ate four: 484.',
+    23: 'Michael Jordan, number 23, with 5 seconds on the clock: 2 dribbles, then 9 feet into the air. 5, 2, 9: 529.',
+    24: 'One whole day, all 24 hours of it: up at 5, out the door at 7, home at 6. 5, 7, 6: 576.',
+    25: 'A kid dropped a quarter, 25 cents, into a jar every day for 25 days, then counted it up: 625 cents, or $6.25.'
   };
-
   /* ---------- Facts ---------- */
   function id(f) { return f.dir + f.n; }
   function answerOf(f) { return f.dir === 'sq' ? f.n * f.n : f.n; }
