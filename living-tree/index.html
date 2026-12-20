@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Living Tree | Tech Rabbi</title>
-<meta name="description" content="A seed in the soil grows roots, rises into the Shin, and lights a tree of circuit branches.">
+<meta name="description" content="A seed sends out roots, lifts off the ground and sprouts into the Shin, then a tree of circuits is laid down and powered on.">
 <meta name="theme-color" content="#050607">
 <meta property="og:title" content="Living Tree">
-<meta property="og:description" content="A seed in the soil grows roots, rises into the Shin, and lights a tree of circuit branches.">
+<meta property="og:description" content="A seed sends out roots, lifts off the ground and sprouts into the Shin, then a tree of circuits is laid down and powered on.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://techrabbi.org/living-tree/">
 <meta property="og:image" content="https://techrabbi.org/living-tree/img/share.jpg">
@@ -70,7 +70,7 @@ canvas#tree { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 </style>
 </head>
 <body>
-<canvas id="tree" role="img" aria-label="Animated circuit tree: a seed in the soil grows roots, rises and opens into the Shin trunk, then light climbs from the roots through the Shin and out along the circuit branches to every pad"></canvas>
+<canvas id="tree" role="img" aria-label="Animated circuit tree: a seed in the soil sends out roots, lifts off the ground and sprouts three arms that grow into the Shin, then the circuit branches are laid down and power climbs from the roots to every pad"></canvas>
 <div class="fallback"><img src="img/mask.png" alt="Circuit tree with roots and a Shin-shaped trunk"></div>
 <div class="bar" id="bar">
   <p class="title">Roots and circuit branches</p>
@@ -129,7 +129,8 @@ canvas#tree { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
     mask: 'img/mask.png',
     data1: 'img/flow.png',
     data2: 'img/pads.png',
-    data3: 'img/shin.png'
+    data3: 'img/shape.png',
+    data4: 'img/growth.png'
   }, function () { return opts; }, function () { document.body.classList.add('no-gl'); });
 
   layout();

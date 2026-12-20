@@ -1,7 +1,7 @@
 function createCircuitTree(canvas, urls, getOpts, onFail) {
-  var META = { W: 1488, H: 2036, Dr: 683.76, Dc: 1424.88, YS: 1266, YG: 1466, SX: 730, SY: 1200, RX: 50, RY: 66, SDF_LO: -128, SDF_HI: 384 };
-  var OFF0 = META.YG + 18 - (META.SY - META.RY);
-  var DURATION = 17;
+  var META = { W: 1488, H: 2036, Dr: 683.76, Dc: 1424.88, YS: 1266, YG: 1466, YJ: 1232, YT: 1030, AX: 730, RX: 58, RY: 44, GMAX: 1420, RMAX: 524, CMAX: 1414, SC0: 327, SDF_LO: -128, SDF_HI: 384 };
+  var OFF0 = META.YG + 4 - META.YJ;
+  var DURATION = 22;
   var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) { onFail(); return null; }
   var halfFloat = !!gl.getExtension('EXT_color_buffer_float');
@@ -15,32 +15,19 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
 
   var VS = '#version 300 es\nin vec2 aP;\nvoid main(){ gl_Position = vec4(aP, 0.0, 1.0); }\n';
 
+  var UNI = ['T', 'X', 'FR', 'GrowR', 'Thick', 'P', 'GrowP', 'L', 'Lay', 'Idle', 'Pump', 'Glow', 'Off', 'K', 'H', 'Done', 'SeedIn', 'SeedS', 'SeedGlow', 'Bud', 'Warm', 'Ground', 'GDraw', 'GFlash'];
+
   var SCENE = [
     '#version 300 es',
     'precision highp float;',
     'uniform sampler2D uMask;',
     'uniform sampler2D uData;',
-    'uniform sampler2D uSdf;',
+    'uniform sampler2D uAux;',
     'uniform vec2 uView;',
     'uniform vec4 uRect;',
     'uniform vec2 uTreePx;',
-    'uniform float uPx;',
-    'uniform float uT;',
-    'uniform float uX;',
-    'uniform float uFR;',
-    'uniform float uGrowR;',
-    'uniform float uP;',
-    'uniform float uGrowP;',
-    'uniform float uIdle;',
-    'uniform float uPump;',
-    'uniform float uGlow;',
-    'uniform float uOff;',
-    'uniform float uMorph;',
-    'uniform float uSeedIn;',
-    'uniform float uSeedGlow;',
-    'uniform float uGround;',
-    'uniform float uGDraw;',
-    'uniform float uGFlash;',
+    'uniform float uPx;'
+  ].concat(UNI.map(function (n) { return 'uniform float u' + n + ';'; })).concat([
     'uniform vec3 uCR;',
     'uniform vec3 uCC;',
     'uniform vec3 uCH;',
@@ -49,7 +36,10 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     'out vec4 o;',
     'const float YS = ' + META.YS.toFixed(1) + ';',
     'const float YG = ' + META.YG.toFixed(1) + ';',
-    'const vec2 SEEDC = vec2(' + META.SX.toFixed(1) + ', ' + META.SY.toFixed(1) + ');',
+    'const float YJ = ' + META.YJ.toFixed(1) + ';',
+    'const float YT = ' + META.YT.toFixed(1) + ';',
+    'const float SC0 = ' + META.SC0.toFixed(1) + ';',
+    'const vec2 ANCH = vec2(' + META.AX.toFixed(1) + ', ' + META.YJ.toFixed(1) + ');',
     'const vec2 SEEDR = vec2(' + META.RX.toFixed(1) + ', ' + META.RY.toFixed(1) + ');',
     'float hash1(float n){ return fract(sin(n * 91.3458 + 17.13) * 47453.5453); }',
     'float packet(float x, float lam, float seed, float head, float tail){',
@@ -66,13 +56,12 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     '  return k0 * (k0 - 1.0) / max(k1, 1e-4);',
     '}',
     'float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }',
-    'float sdSeed(vec2 p, vec2 r){',
-    '  vec2 q = vec2(p.x / (1.0 - 0.3 * clamp(-p.y / r.y, 0.0, 1.0)), p.y);',
-    '  return sdEllipse(q, r);',
-    '}',
+    // intersection of two distance fields with rounded corners (gives the sprouting arms round tips)
+    'float sdRoundX(float a, float b, float r){ vec2 u = max(vec2(r + a, r + b), vec2(0.0)); return min(-r, max(a, b)) + length(u); }',
     'float inBox(vec2 uv){ return step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0); }',
-    // shade one layer sample: D data, cov coverage, rev reveal, org organic, extra seed glow
-    'void shade(vec4 D, float cov, float rev, float org, float seedG, vec2 tp, out vec3 base, out vec3 emit){',
+    // shade one layer: D flow data, cov coverage, rev reveal, org organic, gro root-growth distance (<0: none),
+    // fw trace-width fraction, extra emission, stamp pad flash from the laying head
+    'void shade(vec4 D, float cov, float rev, float org, float gro, float fw, vec3 extra, float stamp, vec2 tp, out vec3 base, out vec3 emit){',
     '  float s = D.r;',
     '  float pad = clamp(D.b, 0.0, 1.0);',
     '  float pr = D.a;',
@@ -80,14 +69,15 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     '  float d = abs(s);',
     '  vec3 col = mix(uCC, uCR, org);',
     '  vec3 hot = mix(col, uCH, 0.6);',
-    '  float ddr = d - uFR;',
-    '  float coreR = root * exp(-ddr * ddr / 90.0) * uGrowR;',
-    '  float trailR = (root > 0.5 && ddr < 0.0) ? exp(ddr / 120.0) * uGrowR : 0.0;',
+    '  float isR = step(0.0, gro);',
+    '  float ddr = gro - uFR;',
+    '  float coreR = isR * exp(-ddr * ddr / 140.0) * (1.0 - fw) * (1.0 - fw) * uGrowR;',
+    '  float trailR = (isR > 0.5 && ddr < 0.0) ? exp(ddr / 110.0) * uGrowR * rev : 0.0;',
     '  float ddp = s - uP;',
     '  float coreP = exp(-ddp * ddp / 110.0) * uGrowP;',
     '  float trailP = ddp < 0.0 ? exp(ddp / 150.0) * uGrowP : 0.0;',
     '  float x = s - uX;',
-    '  float amp = max(uIdle, uPump * root);',
+    '  float amp = max(uIdle, uPump * root * isR);',
     '  float pl = (packet(x, 430.0, 3.1, 9.0, 85.0) + 0.75 * packet(x + 137.0, 290.0, 7.7, 7.0, 60.0)) * amp;',
     '  float sg = 0.0; float psg = 0.0;',
     '  for (int i = 0; i < 4; i++) {',
@@ -102,20 +92,20 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     '  float heart = org * exp(-d / 230.0) * (0.55 + 0.45 * sin(uT * 1.6)) * uIdle;',
     '  vec2 mv = tp - uMouse.xy;',
     '  float mg = exp(-dot(mv, mv) / (2.0 * 120.0 * 120.0)) * uMouse.z;',
-    '  vec3 e = hot * (coreR * 3.2 + coreP * 3.0)',
-    '    + col * (trailR * 1.2 + trailP * 1.1)',
+    '  vec3 e = hot * (coreR * 3.0 + coreP * 3.0 * rev)',
+    '    + col * (trailR * 1.1 + trailP * 1.1 * rev)',
     '    + mix(col, hot, 0.35) * pl * 1.7 * rev',
     '    + hot * sg * 2.4 * rev',
     '    + uCR * heart * 0.55 * rev',
     '    + col * mg * 0.9 * rev',
-    '    + mix(uCR, uCH, 0.25) * seedG;',
+    '    + extra;',
     '  float pon = smoothstep(pr - 6.0, pr + 24.0, uP);',
     '  float flash = pon * exp(-max(uP - pr, 0.0) / 150.0) * uGrowP;',
     '  float hp = hash1(floor(pr) * 0.0137 + 4.0);',
     '  float tw = pow(max(0.0, sin(uT * (0.45 + 0.9 * hp) + hp * 40.0)), 28.0) * uIdle;',
     '  float pp = packet(pr - uX, 430.0, 3.1, 18.0, 240.0) + 0.75 * packet(pr - uX + 137.0, 290.0, 7.7, 14.0, 180.0);',
     '  float padE = 0.5 * pon + 3.2 * flash + 2.2 * pp * uIdle + 1.3 * tw + 2.6 * psg + 1.2 * mg * pon;',
-    '  e += mix(col, hot, 0.4) * pad * padE * (1.0 - org);',
+    '  e += (mix(col, hot, 0.4) * padE * rev + uCH * stamp * 3.5) * pad * (1.0 - org);',
     '  emit = e * cov * uGlow;',
     '  base = cov * rev * (col * 0.13 + vec3(0.02));',
     '}',
@@ -123,38 +113,62 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     '  base = vec3(0.0); emit = vec3(0.0);',
     '  vec2 tp = uv * uTreePx;',
     '  float Y = tp.y;',
-    // lower layer: roots, fixed in place, below the ground line
+    '  float aa = 1.5 * uPx;',
+    // roots: fixed in the soil, growing out from where the seed lies, thin at first and thickening
     '  vec2 uvA = clamp(uv, 0.0, 1.0);',
     '  float mA = texture(uMask, uvA).r * inBox(uv) * step(YG, Y);',
     '  vec4 DA = texture(uData, uvA);',
-    // upper layer: Shin + trunk + canopy, lifted by uOff
+    '  vec4 XA = texture(uAux, uvA);',
+    '  float fA = clamp(XA.b, 0.0, 1.0);',
+    '  float grA = XA.g;',
+    '  float fwA = fwidth(fA) + 0.02;',
+    '  float revA = smoothstep(-aa, aa, uFR - grA - 46.0 * fA) * (1.0 - smoothstep(uThick - fwA, uThick + fwA, fA));',
+    // upper layer: seed, Shin, trunk and circuits, lifted by uOff
     '  vec2 srcU = vec2(tp.x, Y - uOff);',
     '  vec2 uvU0 = srcU / uTreePx;',
     '  vec2 uvU = clamp(uvU0, 0.0, 1.0);',
     '  float mU = texture(uMask, uvU).r * inBox(uvU0);',
     '  vec4 DU = texture(uData, uvU);',
-    '  float sdS = texture(uSdf, uvU).r;',
-    '  float mm = uMorph * uMorph * (3.0 - 2.0 * uMorph);',
-    '  vec2 sp = srcU - SEEDC;',
-    '  float dSeed = sdSeed(sp, SEEDR * max(uSeedIn * (1.0 - mm), 0.001));',
-    '  float rg = mix(-20.0, 300.0, mm);',
-    '  float dGrow = sdS + max(0.0, length(sp) - rg) * 0.9 + (1.0 - mm) * 6.0;',
-    '  float sdM = smin(dSeed, dGrow, 26.0);',
-    '  float covMorph = clamp(0.5 - sdM / (uPx * 1.3), 0.0, 1.0) * step(0.001, uSeedIn);',
-    '  float done = smoothstep(0.9, 1.0, uMorph);',
-    '  float shinBand = step(srcU.y, YS);',
-    '  float covShin = mix(covMorph, mU, done);',
-    '  float covTrunk = mU * step(Y, YG) * (1.0 - shinBand);',
-    '  float covU = shinBand > 0.5 ? covShin : covTrunk;',
+    '  vec4 XU = texture(uAux, uvU);',
     '  float gU = clamp(DU.g, 0.0, 1.0);',
-    '  float orgU = shinBand > 0.5 ? mix(max(gU, step(0.001, covMorph)), gU, done) : gU;',
-    '  float revCirc = 1.0 - smoothstep(uP - 14.0, uP + 2.0, DU.r);',
-    '  float revU = mix(revCirc, 1.0, orgU);',
-    '  float seedG = uSeedGlow * shinBand * orgU * (0.6 + 0.4 * clamp(-sdM / 40.0, 0.0, 1.0));',
-    '  float revA = 1.0 - smoothstep(uFR - 14.0, uFR + 2.0, abs(DA.r));',
+    '  float shinBand = step(srcU.y, YJ);',
+    // the Shin grows out of the seed: scaled up about the trunk top, its arms revealed below a rising cut
+    '  float k = max(uK, 0.05);',
+    '  vec2 q = ANCH + (srcU - ANCH) / k;',
+    '  float sdS = texture(uAux, clamp(q / uTreePx, 0.0, 1.0)).r * k;',
+    '  float cutY = mix(YJ + 4.0, YT - 24.0, uH) + abs(q.x - ANCH.x) * 0.1;',
+    '  float dShin = sdRoundX(sdS, (cutY - q.y) * k, 14.0 * k);',
+    '  float sr = uSeedIn * uSeedS;',
+    '  float dSeed = sr > 0.01 ? sdEllipse(srcU - ANCH, SEEDR * sr) : 1e4;',
+    '  float sdM = smin(dSeed, dShin, 22.0);',
+    '  float covMorph = clamp(0.5 - sdM / (uPx * 1.2), 0.0, 1.0) * step(0.001, uSeedIn);',
+    '  float inM = step(0.001, covMorph) * (1.0 - uDone);',
+    // the trunk below the Shin, as thin as the young Shin at its top and full width at the soil
+    '  float kx = mix(k, 1.0, smoothstep(YG - 90.0, YG, srcU.y));',
+    '  float mT = texture(uMask, clamp(vec2(ANCH.x + (srcU.x - ANCH.x) / kx, srcU.y) / uTreePx, 0.0, 1.0)).r;',
+    '  float covTrunk = mT * step(Y, YG) * (1.0 - shinBand) * inBox(uvU0);',
+    '  float covU = shinBand > 0.5 ? mix(covMorph, mU, uDone) : max(covTrunk, covMorph * (1.0 - uDone));',
+    '  float orgU = shinBand > 0.5 ? mix(max(gU, inM), gU, uDone) : max(gU, inM);',
+    // circuits are laid down along the flow from the Shin, unevenly, thin line first then full width
+    '  float fU = clamp(XU.b, 0.0, 1.0);',
+    '  float lead = uL - XU.g;',
+    '  float revLay = smoothstep(-aa, aa, lead - 50.0 * fU);',
+    '  float revU = shinBand > 0.5 ? mix(revLay, 1.0, orgU) : 1.0;',
+    '  float circ = (1.0 - gU) * shinBand * uDone * uLay;',
+    '  float tip = exp(-lead * lead / 160.0) * (1.0 - fU) * (1.0 - fU);',
+    '  float cool = lead > 0.0 ? exp(-lead / 80.0) * revLay : 0.0;',
+    '  float flick = 0.8 + 0.2 * sin(uT * 41.0 + XU.g * 0.37);',
+    '  vec3 hotTip = mix(uCH, uCR, 0.25);',
+    '  vec3 layE = (hotTip * tip * 4.0 * flick + mix(hotTip, uCC, smoothstep(0.0, 140.0, lead)) * cool * 1.4) * circ;',
+    '  float prE = XU.g - XU.a;',
+    '  float stamp = (uL > prE ? exp(-(uL - prE) / 90.0) : 0.0) * uLay * uDone;',
+    '  float seedG = uSeedGlow * inM * (0.6 + 0.4 * clamp(-sdM / 40.0, 0.0, 1.0));',
+    '  float bud = uBud * exp(-max(q.y - cutY, 0.0) * k / 18.0) * step(dShin, 1.0) * shinBand;',
+    '  float warm = uWarm * gU * (1.0 - inM) * (0.8 + 0.2 * sin(uT * 1.6));',
+    '  vec3 extra = mix(uCR, uCH, 0.25) * seedG + mix(uCR, uCH, 0.55) * bud * 2.2 + uCR * warm * 0.4 + layE;',
     '  vec3 bA; vec3 eA; vec3 bU; vec3 eU;',
-    '  shade(DA, mA, revA, clamp(DA.g, 0.0, 1.0), 0.0, tp, bA, eA);',
-    '  shade(DU, covU, revU, orgU, seedG, tp, bU, eU);',
+    '  shade(DA, mA, revA, clamp(DA.g, 0.0, 1.0), grA, fA, vec3(0.0), 0.0, tp, bA, eA);',
+    '  shade(DU, covU, revU, orgU, -1.0, fU, extra, stamp, tp, bU, eU);',
     '  float aU = clamp(covU * revU, 0.0, 1.0);',
     '  base = bA * (1.0 - aU) + bU;',
     '  emit = eA * (1.0 - aU) + eU;',
@@ -165,13 +179,13 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     '  float line = exp(-gy * gy / 1.6) * span * uGround;',
     '  float haze = exp(-abs(gy) / 14.0) * span * uGround;',
     '  float soil = step(YG, Y) * exp(-(Y - YG) / 420.0) * (1.0 - smoothstep(0.2, 1.0, hx)) * inBox(uv) * uGround;',
-    '  float nx = (tp.x - SEEDC.x) / 150.0;',
+    '  float nx = (tp.x - ANCH.x) / 150.0;',
     '  float near = exp(-nx * nx);',
     '  base += vec3(0.30, 0.27, 0.23) * line * (1.0 - aU) + vec3(0.014, 0.011, 0.008) * soil;',
     '  emit += uCR * (haze * 0.05 + (line * 2.0 + haze * 0.6) * near * uGFlash) * uGlow;',
     '}',
     ''
-  ].join('\n');
+  ]).join('\n');
 
   var FS_EMIT = SCENE + [
     'uniform vec2 uScale;',
@@ -265,7 +279,7 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  var texMask = null, texData = null, texSdf = null, ready = false, dead = false;
+  var texMask = null, texData = null, texAux = null, ready = false, dead = false;
   var targets = null;
   var t0 = 0, surges = [], mouse = { x: 0, y: 0, on: 0, target: 0 }, uX = 0, lastNow = 0;
   var raf = 0, visible = true, recording = null;
@@ -277,6 +291,7 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
   function ss(a, b, x) { var t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
   function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
   function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeInOutSine(x) { return 0.5 - 0.5 * Math.cos(Math.PI * x); }
   function easeOutBack(x) { var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 
   function bitmap(url) {
@@ -305,7 +320,7 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     return t;
   }
 
-  Promise.all([bitmap(urls.mask), bitmap(urls.data1), bitmap(urls.data2), bitmap(urls.data3)]).then(function (b) {
+  Promise.all([bitmap(urls.mask), bitmap(urls.data1), bitmap(urls.data2), bitmap(urls.data3), bitmap(urls.data4)]).then(function (b) {
     if (dead) return;
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -320,17 +335,21 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
     var w = b[1].width, h = b[1].height;
-    var p1 = pixels(b[1]), p2 = pixels(b[2]), p3 = pixels(b[3]);
-    var f = new Float32Array(w * h * 4), g = new Float32Array(w * h), span = META.Dr + META.Dc, sspan = META.SDF_HI - META.SDF_LO;
-    for (var i = 0, j = 0; i < w * h; i++, j += 4) {
+    var p1 = pixels(b[1]), p2 = pixels(b[2]), p3 = pixels(b[3]), p4 = pixels(b[4]);
+    var f = new Float32Array(w * h * 4), g = new Float32Array(w * h * 4);
+    var span = META.Dr + META.Dc, sspan = META.SDF_HI - META.SDF_LO;
+    for (var j = 0; j < w * h * 4; j += 4) {
       f[j] = ((p1[j] << 8) | p1[j + 1]) / 65535 * span - META.Dr;
       f[j + 1] = p1[j + 2] / 255;
       f[j + 2] = p2[j] / 255;
       f[j + 3] = ((p2[j + 1] << 8) | p2[j + 2]) / 65535 * META.Dc;
-      g[i] = ((p3[j] << 8) | p3[j + 1]) / 65535 * sspan + META.SDF_LO;
+      g[j] = ((p3[j] << 8) | p3[j + 1]) / 65535 * sspan + META.SDF_LO;
+      g[j + 1] = ((p4[j] << 8) | p4[j + 1]) / 65535 * META.GMAX;
+      g[j + 2] = p3[j + 2] / 255;
+      g[j + 3] = p4[j + 2] / 2;
     }
     texData = floatTex(gl.RGBA16F, gl.RGBA, w, h, f);
-    texSdf = floatTex(gl.R16F, gl.RED, b[3].width, b[3].height, g);
+    texAux = floatTex(gl.RGBA16F, gl.RGBA, w, h, g);
     ready = true;
     t0 = performance.now() / 1000 - startAt;
     if (reduced) t0 -= 60;
@@ -386,14 +405,12 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     gl.useProgram(p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texMask); gl.uniform1i(U(p, 'uMask'), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texData); gl.uniform1i(U(p, 'uData'), 1);
-    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, texSdf); gl.uniform1i(U(p, 'uSdf'), 4);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, texAux); gl.uniform1i(U(p, 'uAux'), 4);
     gl.uniform2f(U(p, 'uView'), sz.W, sz.H);
     gl.uniform4f(U(p, 'uRect'), st.rect[0], st.rect[1], st.rect[2], st.rect[3]);
     gl.uniform2f(U(p, 'uTreePx'), META.W, META.H);
     gl.uniform1f(U(p, 'uPx'), META.W / st.rect[2]);
-    var names = ['t', 'x', 'FR', 'growR', 'P', 'growP', 'idle', 'pump', 'glow', 'off', 'morph', 'seedIn', 'seedGlow', 'ground', 'gDraw', 'gFlash'];
-    var unis = ['uT', 'uX', 'uFR', 'uGrowR', 'uP', 'uGrowP', 'uIdle', 'uPump', 'uGlow', 'uOff', 'uMorph', 'uSeedIn', 'uSeedGlow', 'uGround', 'uGDraw', 'uGFlash'];
-    for (var i = 0; i < names.length; i++) gl.uniform1f(U(p, unis[i]), st[names[i]]);
+    for (var i = 0; i < UNI.length; i++) gl.uniform1f(U(p, 'u' + UNI[i]), st[UNI[i]]);
     gl.uniform3fv(U(p, 'uCR'), st.pal.r);
     gl.uniform3fv(U(p, 'uCC'), st.pal.c);
     gl.uniform3fv(U(p, 'uCH'), st.pal.h);
@@ -413,19 +430,20 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
   }
 
   // The story, in seconds from the start:
-  // 0-1.2 ground line draws in, a seed glows in the soil
-  // 1.0-3.8 roots grow out of the seed
-  // 3.4-5.8 the seed rises, unfolding into the Shin, and lifts the trunk out of the ground
-  // 6.0-7.2 power gathers from the root tips into the trunk
-  // 7.2-12.0 it climbs through the Shin and out along the circuits; pads flash as it arrives
-  // 11+ the tree keeps running: pulses, twinkling pads, a slow heartbeat in the Shin
+  // 0-1.3   the ground line draws in; a seed glows, half in the soil
+  // 1-8.8   thin roots grow out of the seed, spreading and thickening
+  // 3-8     the seed lifts off the ground on a growing trunk
+  // 3.7-8.6 three sprouts push out of its top and grow into the arms of the Shin, full size as the roots finish
+  // 9-16    the circuits are laid down from the Shin outward, line by line, pads stamped as the head reaches them
+  // 16.6-20 power climbs from the root tips through the Shin and out to every pad
+  // 19.5+   the tree keeps running: pulses, twinkling pads, a slow heartbeat in the Shin
   function heartbeat(t) {
     var ph = t * Math.PI * 2 / 1.15;
     return Math.pow(Math.max(0, Math.sin(ph)), 12) + 0.6 * Math.pow(Math.max(0, Math.sin(ph - 0.75)), 12);
   }
   // Power-on front position (in flow units) over time: monotone cubic through keyframes,
   // so it eases in at the root tips, climbs the trunk and Shin, then spreads out to the pads.
-  var PK = [[6.0, -META.Dr * 1.05], [7.2, -20], [8.2, 330], [12.0, META.Dc * 1.15]];
+  var PK = [[16.6, -META.Dr * 1.05], [17.3, -20], [17.9, 330], [19.8, META.Dc * 1.15]];
   var PM = (function () {
     var n = PK.length, d = [], m = [];
     for (var i = 0; i < n - 1; i++) d.push((PK[i + 1][1] - PK[i][1]) / (PK[i + 1][0] - PK[i][0]));
@@ -453,36 +471,44 @@ function createCircuitTree(canvas, urls, getOpts, onFail) {
     lastNow = nowS;
     var t = nowS - t0;
     var still = reduced && !recording;
-    var FR = 80 + (META.Dr * 1.2 - 80) * easeOutCubic(clamp01((t - 1.0) / 2.8));
-    var P = powerFront(t);
     var seedIn = t < 0.4 ? 0 : (t > 1.3 ? 1 : easeOutBack(clamp01((t - 0.4) / 0.9)));
-    var rise = easeInOutCubic(clamp01((t - 3.4) / 2.4));
+    var lift = easeInOutCubic(clamp01((t - 3.0) / 5.0));
+    var grow = easeInOutCubic(clamp01((t - 3.4) / 5.2));
+    var P = powerFront(t);
     var st = {
-      t: t,
-      FR: FR,
-      growR: (1 - ss(META.Dr, META.Dr * 1.2, FR)) * ss(1.0, 1.3, t),
+      T: t,
+      FR: 8 + (META.RMAX + 80) * ss(1.0, 8.8, t),
+      GrowR: ss(1.0, 1.5, t) * (1 - ss(8.4, 9.4, t)),
+      Thick: 0.28 + 0.86 * ss(1.4, 8.8, t),
       P: P,
-      growP: ss(5.9, 6.2, t) * (1 - ss(META.Dc, META.Dc * 1.15, P)),
-      idle: still ? 0 : ss(11.0, 13.5, t),
-      pump: still ? 0 : ss(1.2, 2.0, t) * (1 - ss(5.0, 6.0, t)),
-      glow: o.glow,
-      off: OFF0 * (1 - rise),
-      morph: ss(3.6, 5.3, t),
-      seedIn: Math.max(0.001, seedIn),
-      seedGlow: seedIn * (0.35 + 0.65 * heartbeat(t) * (1 - ss(3.6, 4.6, t)) + 0.5 * ss(1.0, 2.0, t)) * (1 - 0.75 * ss(4.2, 5.4, t)) * (1 - ss(6.8, 8.0, t)),
-      ground: ss(0.0, 0.5, t) * (1 - ss(7.0, 8.8, t)),
-      gDraw: easeOutCubic(clamp01((t - 0.1) / 1.1)),
-      gFlash: Math.pow(Math.sin(Math.PI * clamp01((t - 3.5) / 1.3)), 2),
+      GrowP: ss(16.4, 16.7, t) * (1 - ss(META.Dc, META.Dc * 1.15, P)),
+      L: 300 + (META.CMAX + 70 - 300) * easeInOutSine(clamp01((t - 9.0) / 7.0)),
+      Lay: ss(8.9, 9.2, t) * (1 - ss(16.2, 17.0, t)),
+      Idle: still ? 0 : ss(19.5, 21.5, t),
+      Pump: still ? 0 : ss(2.0, 3.0, t) * (1 - ss(8.6, 9.6, t)),
+      Glow: o.glow,
+      Off: OFF0 * (1 - lift),
+      K: 0.36 + 0.64 * grow,
+      H: easeInOutSine(clamp01((t - 3.7) / 4.7)),
+      Done: ss(8.55, 8.85, t),
+      SeedIn: Math.max(0.001, seedIn),
+      SeedS: 1 - ss(4.4, 7.8, t),
+      SeedGlow: seedIn * (0.35 + 0.65 * heartbeat(t) * (1 - ss(3.4, 4.4, t)) + 0.5 * ss(1.0, 2.0, t)) * (1 - 0.6 * ss(4.6, 7.6, t)) * (1 - ss(8.3, 9.2, t)),
+      Bud: ss(3.9, 4.5, t) * (1 - ss(7.8, 8.6, t)),
+      Warm: ss(8.0, 9.0, t) * (1 - ss(17.2, 18.6, t)),
+      Ground: ss(0.0, 0.5, t) * (1 - ss(9.0, 11.0, t)),
+      GDraw: easeOutCubic(clamp01((t - 0.1) / 1.1)),
+      GFlash: Math.pow(Math.sin(Math.PI * clamp01((t - 3.8) / 1.8)), 2),
       pal: PAL[o.palette] || PAL['Ember and signal']
     };
     uX += dt * 240 * o.speed;
-    st.x = uX;
+    st.X = uX;
     surges = surges.filter(function (s0) { return nowS - s0 < 4; });
     var sa = [-1, -1, -1, -1];
     for (var i = 0; i < surges.length && i < 4; i++) sa[i] = nowS - surges[surges.length - 1 - i];
     st.surge = sa;
     mouse.on += (mouse.target - mouse.on) * Math.min(1, dt * 6);
-    st.busy = t < 14.5 || surges.length > 0 || Math.abs(mouse.target - mouse.on) > 0.01;
+    st.busy = t < 23 || surges.length > 0 || Math.abs(mouse.target - mouse.on) > 0.01;
     return st;
   }
 
