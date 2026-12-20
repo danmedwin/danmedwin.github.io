@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living Tree | Tech Rabbi</title>
+<meta name="description" content="A seed in the soil grows roots, rises into the Shin, and lights a tree of circuit branches.">
+<meta name="theme-color" content="#050607">
+<meta property="og:title" content="Living Tree">
+<meta property="og:description" content="A seed in the soil grows roots, rises into the Shin, and lights a tree of circuit branches.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://techrabbi.org/living-tree/">
+<meta property="og:image" content="https://techrabbi.org/living-tree/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050607'/%3E%3Cpath d='M16 27V15M16 15l-6-6M16 15l6-6M10 9V5M22 9V5' stroke='%2333f2cc' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='4.5' r='2' fill='%2333f2cc'/%3E%3Ccircle cx='22' cy='4.5' r='2' fill='%2333f2cc'/%3E%3Cpath d='M16 27l-5 3M16 27l5 3' stroke='%23ff8a2a' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #050607;
+  --ink: #dfe6e7;
+  --muted: #8d989b;
+  --line: rgba(255, 255, 255, 0.2);
+  --line-hi: rgba(255, 255, 255, 0.34);
+  --accent: #6fe9d2;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--mono); }
+body { overflow: hidden; }
+canvas#tree { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: manipulation; }
+.fallback { position: fixed; inset: 0 0 120px; display: none; align-items: center; justify-content: center; padding: 24px; }
+.fallback img { max-width: 100%; max-height: 100%; opacity: 0.85; }
+.no-gl .fallback { display: flex; }
+.clean .bar { display: none; }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  padding: 20px max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+.title { margin: 0; font-size: 14px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.btn, .pick select {
+  height: 44px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  font: 14px/1 var(--mono); letter-spacing: 0.06em;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease;
+}
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; white-space: nowrap; cursor: pointer; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn.surge { border-color: rgba(111, 233, 210, 0.45); }
+.btn.video { min-width: 186px; }
+.btn:hover:not(:disabled), .pick select:hover { background-color: rgba(255, 255, 255, 0.08); border-color: var(--line-hi); color: #fff; }
+.btn:active:not(:disabled) { background-color: rgba(255, 255, 255, 0.14); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn:focus-visible, .pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pick { position: relative; display: inline-flex; align-items: center; }
+.pick select { appearance: none; -webkit-appearance: none; padding: 0 40px 0 18px; cursor: pointer; }
+.pick select option { background: #111518; color: var(--ink); }
+.pick svg { position: absolute; right: 16px; width: 14px; height: 14px; pointer-events: none; color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) {
+  .bar { justify-content: center; padding-top: 12px; }
+  .title { width: 100%; text-align: center; font-size: 12px; }
+  .controls { justify-content: center; }
+  .btn { padding: 0 14px; font-size: 13px; }
+  .btn.video { min-width: 0; }
+  .pick select { font-size: 13px; padding: 0 34px 0 14px; }
+}
+</style>
+</head>
+<body>
+<canvas id="tree" role="img" aria-label="Animated circuit tree: a seed in the soil grows roots, rises and opens into the Shin trunk, then light climbs from the roots through the Shin and out along the circuit branches to every pad"></canvas>
+<div class="fallback"><img src="img/mask.png" alt="Circuit tree with roots and a Shin-shaped trunk"></div>
+<div class="bar" id="bar">
+  <p class="title">Roots and circuit branches</p>
+  <div class="controls">
+    <label class="pick">
+      <span class="sr-only">Light</span>
+      <select id="palette">
+        <option>Ember and signal</option>
+        <option>Copper</option>
+        <option>Moonlight</option>
+        <option>CRT green</option>
+      </select>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
+    <button type="button" class="btn" id="replay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      Replay
+    </button>
+    <button type="button" class="btn surge" id="surge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      Send a surge
+    </button>
+    <button type="button" class="btn video" id="video" hidden aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></svg>
+      <span id="video-label">Save video</span>
+    </button>
+  </div>
+</div>
+<script src="tree.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('tree');
+  var bar = document.getElementById('bar');
+  var select = document.getElementById('palette');
+  var videoBtn = document.getElementById('video');
+  var videoLabel = document.getElementById('video-label');
+  var replayBtn = document.getElementById('replay');
+  var params = new URLSearchParams(location.search);
+
+  var names = Array.prototype.map.call(select.options, function (o) { return o.value; });
+  var saved = null;
+  try { saved = localStorage.getItem('living-tree-palette'); } catch (e) {}
+  var asked = params.get('palette');
+  var pick = names.filter(function (n) { return asked && n.toLowerCase().replace(/[^a-z]/g, '') === asked.toLowerCase().replace(/[^a-z]/g, ''); })[0] || (names.indexOf(saved) >= 0 ? saved : names[0]);
+  select.value = pick;
+
+  var opts = { palette: pick, speed: 1, glow: 1, padTop: 40, padBottom: 120 };
+  function layout() {
+    var small = window.innerWidth < 640;
+    opts.padTop = small ? 20 : 40;
+    opts.padBottom = bar.offsetHeight + (small ? 8 : 16);
+    if (engine) engine.refresh();
+  }
+
+  var engine = createCircuitTree(canvas, {
+    mask: 'img/mask.png',
+    data1: 'img/flow.png',
+    data2: 'img/pads.png',
+    data3: 'img/shin.png'
+  }, function () { return opts; }, function () { document.body.classList.add('no-gl'); });
+
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(bar);
+  window.addEventListener('resize', layout);
+  if (!engine) return;
+
+  select.addEventListener('change', function () {
+    opts.palette = select.value;
+    try { localStorage.setItem('living-tree-palette', select.value); } catch (e) {}
+    engine.refresh();
+  });
+  replayBtn.addEventListener('click', function () { engine.replay(); });
+  document.getElementById('surge').addEventListener('click', function () { engine.surge(); });
+  canvas.addEventListener('pointerdown', function () { engine.surge(); });
+  canvas.addEventListener('pointermove', function (e) {
+    var b = canvas.getBoundingClientRect();
+    engine.pointer((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, e.pointerType !== 'touch');
+  });
+  canvas.addEventListener('pointerleave', function () { engine.pointer(0, 0, false); });
+
+  if (params.has('clean')) { document.body.classList.add('clean'); layout(); }
+  if (params.has('still')) engine.seek(60);
+
+  if (engine.canRecord()) {
+    videoBtn.hidden = false;
+    var busy = false, timer = 0;
+    var label = function (text) { videoLabel.textContent = text; };
+    videoBtn.addEventListener('click', function () {
+      if (busy) return;
+      busy = true;
+      videoBtn.disabled = true;
+      replayBtn.disabled = true;
+      label('Recording ' + engine.duration + 's');
+      engine.record(function (n) { label('Recording ' + n + 's'); }).then(function (r) {
+        var url = URL.createObjectURL(r.blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'living-tree.' + r.ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        label('Video saved');
+      }, function () {
+        label('Recording not supported');
+      }).then(function () {
+        busy = false;
+        videoBtn.disabled = false;
+        replayBtn.disabled = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { label('Save video'); }, 3500);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
