@@ -1,7 +1,7 @@
 import { BOOKS, PORTIONS } from './portions.js';
 import { chapter, prepare, prepareOwn } from './text.js';
-import { model } from './model.js';
-import { SHELF, layShelf, shelfParts, shelfPicture } from './shelf.js';
+import { model } from './model.js?v=3';
+import { SHELF, layShelf, shelfParts, shelfPicture } from './shelf.js?v=3';
 import { STYLES, loadFont, arrange, centre } from './lettering.js';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
@@ -427,9 +427,9 @@ $('download').onclick = () => {
   $('next').hidden = false;
   $('fileName').textContent = name;
   const black = '<li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>', red = 'the <i class="r"></i> red outline';
-  const build = '<li>When you build the stand, slide the shelf in with the lettering facing up, at the front.</li>';
-  $('steps').innerHTML = kind === 'blank' ? `<li>Lay the blank shelf in the machine. The two plus-shaped holes sit a little closer to its front edge. Turn that edge toward you.</li>
-<li>Upload the file and drag the letters onto the front strip, between the edge and the holes.</li>${black}${build}`
+  const build = '<li>When you build the stand, turn the shelf so the lettering faces up, at the front.</li>';
+  $('steps').innerHTML = kind === 'blank' ? `<li>Lay the blank shelf in the machine. Either long edge can be the front. Turn one toward you.</li>
+<li>Upload the file and drag the letters between that edge and the two plus-shaped holes.</li>${black}${build}`
     : `<li>Upload the file and place it on your wood.</li>${black}
 <li>Set ${kind === 'page' ? red : `the <i class="b"></i> blue holes and the <i class="r"></i> red outline${kind === 'both' ? 's' : ''}`} to <b>Cut</b>, and make sure red runs last.</li>${kind === 'page' ? '' : build}`;
 };

@@ -79,6 +79,6 @@ ${box('m-dark', -side, PLUG + 24, side, PLUG + 36)}
 <rect x="${r2(shade - 4.5)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-right)"/>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="${r2(2 * shade)}" height="2.2" fill="url(#m-top)"/>
 ${[-half, half].map(cx => roll(cx) + handle(cx) + wheel(cx, low - WOOD) + wheel(cx, high)).join('')}
-${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -15, Math.max(s * side, s * (side + WOOD)), PLUG + 39)).join('')}`;
+${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -15.8, Math.max(s * side, s * (side + WOOD)), PLUG + 39)).join('')}`;
   return { svg, view };
 }
