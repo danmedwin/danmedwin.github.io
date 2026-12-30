@@ -1,5 +1,6 @@
 import { BOOKS, PORTIONS } from './portions.js';
 import { chapter, prepare } from './text.js';
+import { model } from './model.js';
 import { STYLES, loadFont, arrange } from './lettering.js';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
@@ -12,7 +13,7 @@ const PAGE = {
 const SIZE = { min: 2, max: 8, step: 0.1, start: 3 };
 
 const $ = id => document.getElementById(id);
-const state = { portion: 0, start: null, style: 'trope', size: SIZE.start, whole: true, elohim: true, zoom: 'fit' };
+const state = { portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
 let output = null, run = 0;
 
@@ -23,7 +24,7 @@ page.cutW = num('w', 20, 280) ?? page.cutW;   page.cutH = num('h', 20, 280) ?? p
 page.textW = Math.min(num('tw', 10, 280) ?? page.textW, page.cutW);
 page.textH = Math.min(num('th', 10, 280) ?? page.textH, page.cutH);
 if (query.get('names') === 'elohim') state.elohim = false;
-if (query.get('verses') === 'fill') state.whole = false;
+if (query.get('verses') === 'full') state.whole = true;
 if (STYLES[query.get('style')]) state.style = query.get('style');
 state.size = num('size', SIZE.min, SIZE.max) ?? state.size;
 const wanted = PORTIONS.findIndex(p => slug(p[0]) === query.get('portion'));
@@ -94,12 +95,11 @@ $('sizeNumber').oninput = e => { const n = parseFloat(e.target.value); if (n >= 
 $('sizeNumber').onblur = e => { setSize(parseFloat(e.target.value)); $('sizeNumber').value = state.size; render(); };
 $('sizeNumber').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 
-for (const b of document.querySelectorAll('[data-zoom]')) {
-  b.onclick = () => { state.zoom = b.dataset.zoom; showZoom(); };
-}
-function showZoom() {
-  document.body.dataset.zoom = state.zoom;
-  for (const b of document.querySelectorAll('[data-zoom]')) if (b !== document.body) b.setAttribute('aria-pressed', b.dataset.zoom === state.zoom);
+let drawn = [];
+for (const b of $('views').children) b.onclick = () => { state.view = b.dataset.view; showView(); draw(drawn); };
+function showView() {
+  document.body.dataset.view = state.view;
+  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === state.view);
 }
 
 // Teacher settings
@@ -121,7 +121,7 @@ $('copyLink').onclick = async () => {
   const q = new URLSearchParams();
   for (const [k, p] of [['cutW', 'w'], ['cutH', 'h'], ['textW', 'tw'], ['textH', 'th']]) if (page[k] !== PAGE[k]) q.set(p, page[k]);
   if (!state.elohim) q.set('names', 'elohim');
-  if (!state.whole) q.set('verses', 'fill');
+  if (state.whole) q.set('verses', 'full');
   q.set('style', state.style); q.set('size', state.size);
   const link = `${location.origin}${location.pathname}?${q}`;
   try { await navigator.clipboard.writeText(link); $('linkNote').textContent = 'Copied. Students who open it start with these settings.'; }
@@ -143,16 +143,23 @@ ${output.paths.map(d => `<path d="${d}"/>`).join('\n')}
 }
 
 function draw(paths) {
-  const { w, h } = file(), b = page.border, hidden = Math.max(0, (page.cutW - PAGE.visibleW) / 2);
-  const shade = page.cutW === PAGE.cutW && hidden
-    ? `<rect class="roll" x="${b}" y="${b}" width="${hidden}" height="${page.cutH}"/><rect class="roll" x="${b + page.cutW - hidden}" y="${b}" width="${hidden}" height="${page.cutH}"/>` : '';
-  const svg = $('preview');
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.style.setProperty('--w', w); svg.style.setProperty('--h', h);
-  svg.innerHTML = `<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.012" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .48  0 0 0 0 .31  0 0 0 0 .14  0 0 0 .55 -.14"/></filter></defs>
-<rect class="wood" x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}"/><rect x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}" filter="url(#grain)" opacity=".5"/>${shade}
-<g class="burn">${paths.map(d => `<path d="${d}"/>`).join('')}</g>
-<rect class="cut" x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}"/>`;
+  drawn = paths;
+  const { w, h } = file(), b = page.border, inModel = state.view === 'torah';
+  const wood = `x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}"`;
+  let hidden = '';
+  if (!inModel && page.cutW === PAGE.cutW) {
+    const t = (PAGE.cutW - PAGE.visibleW) / 2;
+    hidden = [b, b + page.cutW - t].map(x => `<rect class="roll" x="${x}" y="${b}" width="${t}" height="${page.cutH}"/>`).join('');
+  }
+  let svg = `<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.012" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .48  0 0 0 0 .31  0 0 0 0 .14  0 0 0 .55 -.14"/></filter></defs>
+<rect class="wood" ${wood}/><rect ${wood} filter="url(#grain)" opacity=".5"/>${hidden}
+<g class="burn">${paths.map(d => `<path d="${d}"/>`).join('')}</g>${inModel ? '' : `<rect class="cut" ${wood}/>`}`;
+  let view = { x: 0, y: 0, w, h };
+  if (inModel) ({ svg, view } = model(page, svg));
+  const el = $('preview');
+  el.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(n => +n.toFixed(2)).join(' '));
+  el.style.setProperty('--w', view.w.toFixed(2)); el.style.setProperty('--h', view.h.toFixed(2));
+  el.innerHTML = svg;
 }
 
 function say(main, detail = '', kind = '') {
@@ -197,11 +204,12 @@ async function render() {
     let kind = '';
     if (result.partial) {
       kind = 'note';
-      detail += result.count === 1 ? ' The page ends partway through the verse. Smaller letters will fit more.' : ' The last verse is cut off partway.';
+      detail += ` The page ends partway through verse ${z[1]}.`;
+      if (state.whole) detail += ' Choose smaller letters to fit all of it.';
     }
     if (result.all && i >= list.length) detail += ' That is the end of the portion.';
     say(`Fits ${range}`, detail, kind);
-    $('preview').setAttribute('aria-label', `Preview of the wood page with ${range}`);
+    $('preview').setAttribute('aria-label', `Preview of the mini Torah page with ${range}`);
     output = { ...result, name: `torah-cut_${slug(name)}_${a.join('-')}_${state.style}_${state.size}mm.svg` };
     $('download').disabled = false;
   } catch (err) {
@@ -224,4 +232,4 @@ $('download').onclick = () => {
   $('fileName').textContent = output.name;
 };
 
-setSize(state.size); showDims(); showZoom(); fillStart(); render();
+setSize(state.size); showDims(); showView(); fillStart(); render();
