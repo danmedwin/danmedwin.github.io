@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torah Cut</title>
+<meta name="description" content="Choose your Torah portion and make a file to burn it on wood for your mini Torah.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='5' width='18' height='22' fill='%23e6c999'/%3E%3Cpath d='M4 3h5v26H4zM23 3h5v26h-5z' fill='%23264a9b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-zoom="fit">
+<main>
+  <section class="panel" aria-label="Make your page">
+    <header>
+      <h1>Torah Cut</h1>
+      <p>Burn the opening of your portion onto the wood page of your mini Torah.</p>
+    </header>
+
+    <div class="step">
+      <label class="h" for="portion">Your portion</label>
+      <select id="portion"></select>
+      <div class="start">
+        <div>
+          <span class="sub" id="aliyahLabel">Start at aliyah</span>
+          <div id="aliyot" class="aliyot" role="group" aria-labelledby="aliyahLabel"></div>
+        </div>
+        <div>
+          <label class="sub" for="start">or at verse</label>
+          <select id="start"></select>
+        </div>
+      </div>
+    </div>
+
+    <fieldset class="step">
+      <legend class="h">Lettering</legend>
+      <div class="styles">
+        <label><input type="radio" name="style" value="trope"><span class="he" lang="he" dir="rtl">שָׁל֔וֹם</span><span>Vowels and trope</span></label>
+        <label><input type="radio" name="style" value="vowels"><span class="he" lang="he" dir="rtl">שָׁלוֹם</span><span>Vowels</span></label>
+        <label><input type="radio" name="style" value="torah"><span class="he scroll" lang="he" dir="rtl">שלום</span><span>Like a Torah</span></label>
+      </div>
+    </fieldset>
+
+    <div class="step">
+      <label class="h" for="sizeRange">Letter height</label>
+      <div class="size">
+        <input type="range" id="sizeRange">
+        <span class="num"><input type="number" id="sizeNumber" inputmode="decimal" aria-label="Letter height in millimeters"> mm</span>
+      </div>
+    </div>
+
+    <div class="step go">
+      <button id="download" class="primary" type="button" disabled>Download SVG</button>
+      <div id="next" hidden>
+        <p>Saved as <b id="fileName"></b>. In the Glowforge app:</p>
+        <ol>
+          <li>Upload the file and place it on your wood.</li>
+          <li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>
+          <li>Set the <i class="r"></i> red outline to <b>Cut</b>, and make sure it runs last.</li>
+        </ol>
+      </div>
+    </div>
+
+    <details class="teacher">
+      <summary>Teacher settings</summary>
+      <div class="dims">
+        <label>Cut width <span><input type="number" id="dimW" step="0.1"> mm</span></label>
+        <label>Cut height <span><input type="number" id="dimH" step="0.1"> mm</span></label>
+        <label>Text width <span><input type="number" id="dimTW" step="0.1"> mm</span></label>
+        <label>Text height <span><input type="number" id="dimTH" step="0.1"> mm</span></label>
+      </div>
+      <label class="check"><input type="checkbox" id="whole"> End on a complete verse when one fits</label>
+      <label class="check"><input type="checkbox" id="elohim"> Write <bdi lang="he">אלקים</bdi> for God's name <bdi lang="he">אלהים</bdi></label>
+      <p class="fine">The four-letter name always appears as <bdi lang="he">ה׳</bdi>, because practice pieces get thrown away.</p>
+      <button id="copyLink" type="button" class="quiet">Copy a link with these settings</button>
+      <p id="linkNote" class="fine" role="status"></p>
+    </details>
+
+    <footer>Text from <a href="https://www.sefaria.org/texts/Tanakh">Sefaria</a>. Hebrew lettering from the <a href="fonts/README.txt">Culmus project</a>.</footer>
+  </section>
+
+  <section class="bed" aria-label="Preview">
+    <div class="zoom" role="group" aria-label="Preview size">
+      <button type="button" data-zoom="fit">Large</button><button type="button" data-zoom="real">About actual size</button>
+    </div>
+    <div class="piece"><svg id="preview" role="img" aria-label="Preview of the wood page" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="status" class="status" role="status"><strong id="fit">Loading the text…</strong> <span id="detail"></span> <button type="button" id="retry" class="quiet">Try again</button></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
