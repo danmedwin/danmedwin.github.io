@@ -1,0 +1,131 @@
+@font-face { font-family: Assistant; src: url(fonts/assistant-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Assistant; src: url(fonts/assistant-hebrew-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0590-05FF; }
+@font-face { font-family: "Frank Ruhl Libre"; src: url(fonts/frank-ruhl-libre-latin-wght-normal.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: Taamey; src: url(fonts/TaameyAshkenaz-Bold.ttf); font-display: swap; }
+@font-face { font-family: Stam; src: url(fonts/StamAshkenazCLM.ttf); font-display: swap; }
+
+:root {
+  --ink: #16202b; --soft: #52606d; --line: #cdd5da; --panel: #f6f8f8; --field: #fff;
+  --blue: #264a9b; --blue-wash: #e6ecf8; --bed: #252d33; --bed-line: #323c43; --bed-ink: #e9eef0; --cut: #ff4133;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 1rem/1.45 Assistant, system-ui, sans-serif; color: var(--ink); background: var(--panel); }
+main { display: grid; grid-template-columns: minmax(20rem, 25rem) 1fr; min-height: 100vh; }
+
+.panel { padding: 2rem 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 1.6rem; }
+h1 { font: 700 2.5rem/1 "Frank Ruhl Libre", serif; letter-spacing: -.01em; margin: 0 0 .5rem; }
+header p { margin: 0; color: var(--soft); max-width: 32ch; }
+.h { display: block; font-weight: 700; font-size: 1.0625rem; margin: 0 0 .5rem; padding: 0; }
+.sub { display: block; font-size: .875rem; color: var(--soft); margin-bottom: .25rem; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+select, input[type=number] { font: inherit; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; height: 2.75rem; padding: 0 .6rem; }
+select { width: 100%; }
+#portion { font-weight: 600; }
+.start { display: grid; grid-template-columns: 1fr 7.5rem; gap: .9rem; margin-top: .8rem; align-items: end; }
+.start .sub { white-space: nowrap; }
+.aliyot { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid #8a98a3; border-radius: 4px; overflow: hidden; height: 2.75rem; background: var(--field); }
+.aliyot button { border: 0; border-left: 1px solid var(--line); background: none; font: 600 1rem Assistant, sans-serif; color: var(--ink); cursor: pointer; padding: 0; }
+.aliyot button:first-child { border-left: 0; }
+.aliyot button:hover { background: var(--blue-wash); }
+.aliyot button[aria-pressed=true] { background: var(--blue); color: #fff; }
+
+[hidden] { display: none !important; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #8a98a3; border-radius: 4px; overflow: hidden; background: var(--field); }
+.modes label { position: relative; display: grid; place-items: center; height: 2.75rem; font-weight: 600; cursor: pointer; }
+.modes label + label { border-left: 1px solid #8a98a3; }
+.modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modes label:hover { background: var(--blue-wash); }
+.modes label:has(:checked) { background: var(--blue); color: #fff; }
+.modes label:has(:focus-visible) { outline: 3px solid #e0912f; outline-offset: -3px; }
+textarea { width: 100%; font: 1.75rem/1.55 Taamey, serif; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; padding: .2rem .7rem; resize: vertical; text-align: center; }
+.keys { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25rem; margin-top: .5rem; }
+.keys button { min-width: 0; height: 2.5rem; padding: 0; font: 1.3rem/1 Taamey, serif; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.keys button:hover { background: var(--blue-wash); }
+.keys .wide { grid-column: span 3; font: 600 .9375rem Assistant, sans-serif; }
+.keys.vowels { grid-template-columns: repeat(7, 1fr); }
+[data-mode=own] .styles { grid-template-columns: 1fr 1fr; }
+
+.styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.styles label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .3rem; padding: .7rem .3rem .55rem; text-align: center; font-size: .875rem; line-height: 1.2; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; cursor: pointer; }
+.styles input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.styles .he { font: 1.9rem/1.5 Taamey, serif; }
+.styles .scroll { font-family: Stam, serif; font-size: 1.6rem; line-height: 1.78; }
+.styles label:hover { background: var(--blue-wash); }
+.styles label:has(:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); font-weight: 600; }
+
+.size { display: flex; align-items: center; gap: 1rem; }
+.num { white-space: nowrap; color: var(--soft); }
+.num input { width: 4.6rem; font-weight: 600; color: var(--ink); }
+input[type=range] { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; height: 2.75rem; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--blue) var(--at, 0%), #a9b5bd var(--at, 0%)); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--blue) var(--at, 0%), #a9b5bd var(--at, 0%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 28px; margin-top: -12px; border-radius: 4px; background: var(--blue); border: 2px solid var(--panel); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 26px; border-radius: 4px; background: var(--blue); border: 2px solid var(--panel); }
+
+button { font-family: inherit; }
+.primary { width: 100%; height: 3.25rem; font: 700 1.125rem Assistant, sans-serif; color: #fff; background: var(--blue); border: 0; border-radius: 4px; cursor: pointer; }
+.primary:hover { background: #1b3879; }
+.primary:disabled { background: #b4bfc7; color: #3c4852; cursor: default; }
+#next { margin-top: .9rem; font-size: .9375rem; }
+#next p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+#next ol { margin: 0; padding-left: 1.25rem; }
+#next li { margin: .2rem 0; }
+#next i { display: inline-block; width: .8em; height: .8em; vertical-align: -.06em; }
+#next .k { background: #000; } #next .r { border: 2px solid #ff0000; }
+
+.teacher { border-top: 1px solid var(--line); padding-top: .9rem; }
+summary { cursor: pointer; font-weight: 600; min-height: 1.75rem; }
+.dims { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; margin: .7rem 0 .9rem; }
+.dims label { font-size: .875rem; color: var(--soft); }
+.dims span { display: block; white-space: nowrap; }
+.dims input { width: 5.6rem; height: 2.5rem; color: var(--ink); }
+.check { display: flex; gap: .6rem; align-items: baseline; padding: .3rem 0; }
+.fine { font-size: .875rem; color: var(--soft); margin: .3rem 0 .8rem; overflow-wrap: anywhere; }
+.quiet { font: 600 .9375rem Assistant, sans-serif; color: var(--blue); background: none; border: 1px solid currentColor; border-radius: 4px; padding: .5rem .8rem; cursor: pointer; }
+.quiet:hover { background: var(--blue-wash); }
+footer { font-size: .875rem; color: var(--soft); margin-top: auto; }
+a { color: var(--blue); }
+
+/* The laser bed: a honeycomb tray with the wood lying on it. */
+.bed { position: sticky; top: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; color: var(--bed-ink); background-color: var(--bed);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0v8.1L28 16.2v16.1L14 40.4 0 32.3V16.2L14 8.1M14 40.4v8.1' fill='none' stroke='%23323c43' stroke-width='1.5'/%3E%3C/svg%3E"); }
+.views { margin: 1.25rem; display: flex; background: var(--bed); border: 1px solid #6d7b85; border-radius: 4px; overflow: hidden; }
+.views button { border: 0; background: none; color: var(--bed-ink); font: 600 .9375rem Assistant, sans-serif; padding: 0 1rem; height: 2.5rem; cursor: pointer; }
+.views button[aria-pressed=true] { background: var(--bed-ink); color: var(--ink); }
+.piece { width: 100%; height: 100%; display: grid; place-items: center; padding: 0 2rem; min-height: 0; overflow: auto; container-type: size; }
+#preview { display: block; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .45)); transition: opacity .15s;
+  width: min(100cqw, 100cqh * var(--w, 1) / var(--h, 1)); aspect-ratio: var(--w, 1) / var(--h, 1); }
+[data-view=real] #preview { width: calc(var(--w) * 1mm); }
+.busy #preview { opacity: .55; }
+/* In the Torah view the bed becomes a plain table and wall. */
+[data-view=torah] .bed { background: linear-gradient(#4a5a65 0 72%, #2f3a42 72%); }
+[data-view=torah] .piece { padding: 0 1rem; }
+[data-view=torah] #preview { filter: none; }
+.m-wood { fill: #dfc08d; } .m-ply { fill: #a97f4b; opacity: .6; } .m-rib { fill: #ecd3a6; }
+.m-edge { fill: #c39d66; } .m-dark { fill: #a07c4d; } .m-slits path { stroke: #4a2c14; fill: none; opacity: .75; }
+.wood { fill: #ecd3a6; } .burn { fill: #3a200f; } .roll { fill: #1f1208; opacity: .16; }
+.cut { fill: none; stroke: var(--cut); stroke-width: .25; }
+.status { width: 100%; min-height: 5.4rem; margin-top: 1.25rem; padding: .95rem 2rem 1.1rem; text-align: center; background: var(--bed); border-top: 1px solid #46525a; }
+.status strong { display: block; font: 600 1.375rem/1.3 "Frank Ruhl Libre", serif; }
+.status[data-kind=warn] strong, .status[data-kind=error] strong { color: #ffb4a8; }
+#retry { display: none; color: inherit; margin-left: .5rem; }
+#retry:hover { background: #3a454d; }
+.status[data-kind=error] #retry { display: inline-block; }
+
+:focus-visible, .styles label:has(:focus-visible) { outline: 3px solid #e0912f; outline-offset: 2px; }
+.aliyot button:focus-visible, .views button:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 52rem) {
+  main { display: flex; flex-direction: column; }
+  .panel { display: contents; }
+  .panel > * { margin: 0 1.25rem 1.5rem; }
+  header { order: -2; margin-top: 1.25rem !important; margin-bottom: 1rem !important; }
+  h1 { font-size: 2rem; }
+  .bed { order: -1; height: 56vh; min-height: 21rem; margin-bottom: 1.5rem; z-index: 1; }
+  .views { margin: .6rem; }
+  .views button { padding: 0 .75rem; }
+  .status { margin-top: .6rem; padding: .6rem 1rem .7rem; min-height: 4.6rem; font-size: .9375rem; line-height: 1.3; }
+  .status strong { font-size: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) { #preview { transition: none; } }
