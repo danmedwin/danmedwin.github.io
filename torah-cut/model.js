@@ -4,7 +4,9 @@
 const WOOD = 3.05, ROLL = 12, WHEEL = 19;
 const FOOT = 18, KNOB = 18, PLUG = 2.85;      // handle below the bottom wheel, above the top wheel, and in the shelf
 const TUCK = 1.4, GAP = 0.1;                  // page hidden behind each roll, page shorter than the roll
-const PITCH = 1.8, LINK = 2.4, PERIOD = 22;   // slits in the rolls
+// Slits in the rolls: pattern C from make_slit_test.py, which won Dan's wood test. 28 columns run round each roll,
+// alternating one long slit with two that meet a joined piece in the middle.
+const COLUMNS = 28, EDGE = 3, MIDDLE = 5, TURN = 11.06;   // TURN is degrees between columns, about 2 mm of wood
 
 // Half-widths up each turned end of the handle: [height, half-width].
 const KNOB_SHAPE = [[0, 4.6], [2.5, 4.0], [7.5, 5.8], [12.5, 4.2], [14.5, 4.7], [16.3, 4.0], [17.4, 2.4], [18, 0]];
@@ -36,12 +38,12 @@ export function model(page, inner) {
 
   const roll = cx => {
     let slits = '';
-    for (let a = -84, n = 0; a <= 84; a += PITCH / ROLL * 180 / Math.PI, n++) {
-      const t = a * Math.PI / 180, x = cx + ROLL * Math.sin(t);
-      for (let y = low - (n % 2 ? PERIOD / 2 : 0); y < high; y += PERIOD) {
-        const y0 = Math.max(low, y + LINK / 2), y1 = Math.min(high, y + PERIOD - LINK / 2);
-        if (y1 > y0) slits += `<path d="M${r2(x)} ${Y(y0)}V${Y(y1)}" stroke-width="${r2(0.1 + 0.3 * Math.cos(t))}"/>`;
-      }
+    for (let i = 0; i < COLUMNS; i++) {
+      const deg = i * TURN - 180;             // the wrap starts at the back; 0 faces you, 90 faces the page
+      if (Math.abs(deg) > 85) continue;
+      const t = deg * Math.PI / 180, x = cx - Math.sign(cx) * ROLL * Math.sin(t), mid = low + height / 2;
+      const runs = i % 2 ? [[low, mid - MIDDLE / 2], [mid + MIDDLE / 2, high]] : [[low + EDGE, high - EDGE]];
+      for (const [y0, y1] of runs) slits += `<path d="M${r2(x)} ${Y(y0)}V${Y(y1)}" stroke-width="${r2(0.1 + 0.3 * Math.cos(t))}"/>`;
     }
     return box('m-wood', cx - ROLL, low, cx + ROLL, high) + `<g class="m-slits">${slits}</g>`
       + box('', cx - ROLL, low, cx + ROLL, high, 'fill="url(#m-round)"');
