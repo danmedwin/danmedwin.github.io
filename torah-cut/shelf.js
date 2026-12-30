@@ -7,7 +7,7 @@ import { guardName } from './text.js';
 const HALF = 63.5, TAB = 3.05, BACK = 13.5, FRONT = -37.5;     // half the width, tab length, and the two long edges
 const TAB_AT = [-0.5, -23.5];                                  // the end tabs. Tabs and holes are both centred, so a blank shelf fits any way round
 const HOLE_X = 42.5, HOLE_AT = -12;                       // where the handles' feet stand
-const ARM = 4.8, SLOT = 1.75;                             // half the length and half the width of a plus hole
+const ARM = 5, SLOT = 1.85;                              // half the length and half the width of a plus hole
 const KERF = 0.2, BORDER = 1.5;                           // the laser's cut, per side; blank edge round the file
 
 const r3 = v => +v.toFixed(3);

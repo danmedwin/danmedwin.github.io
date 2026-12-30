@@ -1,7 +1,7 @@
 import { BOOKS, PORTIONS } from './portions.js';
 import { chapter, prepare, prepareOwn } from './text.js';
-import { model } from './model.js?v=3';
-import { SHELF, layShelf, shelfParts, shelfPicture } from './shelf.js?v=3';
+import { model } from './model.js?v=4';
+import { SHELF, layShelf, shelfParts, shelfPicture } from './shelf.js?v=4';
 import { STYLES, loadFont, arrange, centre } from './lettering.js';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
