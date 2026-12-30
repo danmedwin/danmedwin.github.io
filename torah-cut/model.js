@@ -28,13 +28,17 @@ function turned(shape, cx, y0) {
 const box = (cls, x0, y0, x1, y1, more = '') =>
   `<rect class="${cls}" x="${r2(x0)}" y="${Y(y1)}" width="${r2(x1 - x0)}" height="${r2(y1 - y0)}" ${more}/>`;
 
-export function model(page, inner) {
+// The shelf is seen a little from above, so its lettering shows. DEPTH is how much its depth is flattened.
+const DEPTH = 0.55, FEET = 12;                // the handles stand 12 mm in front of the page
+
+export function model(page, inner, shelf, shelfInner) {
   const height = page.cutH - GAP;                       // the roll
   const half = page.cutW / 2 - TUCK + ROLL;             // middle of the Torah to the centre of a roll
   const low = FOOT + WOOD, high = low + height;         // bottom and top of the rolls
   const top = high + WOOD + 0.4;                        // underside of the knob
   const side = half + WHEEL + 2;                        // inside face of the easel's sides
-  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + 19 };
+  const front = PLUG + (shelf.front + FEET) * DEPTH;    // the shelf's front edge
+  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + 26 };
 
   const roll = cx => {
     let slits = '';
@@ -65,14 +69,16 @@ export function model(page, inner) {
 <linearGradient id="m-top" x2="0" y2="1"><stop offset="0" stop-color="#1d0e04" stop-opacity=".4"/><stop offset="1" stop-color="#1d0e04" stop-opacity="0"/></linearGradient>
 <radialGradient id="m-floor"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 </defs>
-<ellipse cx="0" cy="8.6" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
+<ellipse cx="0" cy="15.5" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
+<g transform="translate(0 ${Y(PLUG + (shelf.back + FEET) * DEPTH)}) scale(1 ${DEPTH}) translate(${-shelf.w / 2} ${-shelf.margin})">${shelfInner}</g>
+${box('m-wood', -side, front - WOOD, side, front)}${box('m-ply', -side, front - WOOD * 0.72, side, front - WOOD * 0.6)}${box('m-ply', -side, front - WOOD * 0.36, side, front - WOOD * 0.24)}
+${[-half, half].map(cx => `<ellipse cx="${cx}" cy="${Y(PLUG - 1.5)}" rx="17" ry="7" fill="url(#m-floor)" opacity=".7"/>`).join('')}
 ${box('m-dark', -side, PLUG + 24, side, PLUG + 36)}
 <g transform="translate(${r2(-page.cutW / 2 - page.border)} ${r2(-pageY - page.border)})">${inner}</g>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-left)"/>
 <rect x="${r2(shade - 4.5)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-right)"/>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="${r2(2 * shade)}" height="2.2" fill="url(#m-top)"/>
 ${[-half, half].map(cx => roll(cx) + handle(cx) + wheel(cx, low - WOOD) + wheel(cx, high)).join('')}
-${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -8.6, Math.max(s * side, s * (side + WOOD)), PLUG + 39)).join('')}
-${box('m-wood', -side, PLUG - WOOD, side, PLUG)}${box('m-ply', -side, PLUG - WOOD * 0.72, side, PLUG - WOOD * 0.6)}${box('m-ply', -side, PLUG - WOOD * 0.36, side, PLUG - WOOD * 0.24)}`;
+${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -15, Math.max(s * side, s * (side + WOOD)), PLUG + 39)).join('')}`;
   return { svg, view };
 }

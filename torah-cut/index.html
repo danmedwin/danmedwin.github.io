@@ -13,10 +13,29 @@
   <section class="panel" aria-label="Make your page">
     <header>
       <h1>Torah Cut</h1>
-      <p>Burn your portion, your name or one letter onto the wood page of your mini Torah.</p>
+      <p>Burn your portion, your name or one letter onto the wood page of your mini Torah, then add your name to its stand.</p>
     </header>
 
     <fieldset class="step">
+      <legend class="h">Which piece are you writing on?</legend>
+      <div class="modes">
+        <label><input type="radio" name="part" value="page" checked><span>Torah page</span></label>
+        <label><input type="radio" name="part" value="shelf"><span>Shelf of the stand</span></label>
+      </div>
+    </fieldset>
+
+    <div class="step lines" data-in="shelf">
+      <label class="h" for="shelfName">Your name</label>
+      <input type="text" id="shelfName" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
+      <label class="h" for="shelfPortion">Portion</label>
+      <input type="text" id="shelfPortion" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
+      <label class="h" for="shelfVerses">Verses</label>
+      <input type="text" id="shelfVerses" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
+      <p class="fine">Portion and verses come from your Torah page. You can change them. English and Hebrew both work.</p>
+      <details id="shelfKeys"><summary>Hebrew letters</summary></details>
+    </div>
+
+    <fieldset class="step" data-in="page">
       <legend class="h">What goes on the page?</legend>
       <div class="modes">
         <label><input type="radio" name="mode" value="portion"><span>Torah portion</span></label>
@@ -24,14 +43,16 @@
       </div>
     </fieldset>
 
-    <div class="step" data-for="own" hidden>
+    <div class="step" data-in="page" data-for="own" hidden>
       <label class="h" for="own">Your Hebrew name, or one letter</label>
       <textarea id="own" lang="he" dir="rtl" rows="2" maxlength="80" spellcheck="false" autocomplete="off"></textarea>
+      <div id="keys">
       <div id="letterKeys" class="keys" dir="rtl" role="group" aria-label="Hebrew letters"></div>
       <div id="vowelKeys" class="keys vowels" dir="rtl" role="group" aria-label="Vowels" hidden></div>
+      </div>
     </div>
 
-    <div class="step" data-for="portion">
+    <div class="step" data-in="page" data-for="portion">
       <label class="h" for="portion">Your portion</label>
       <select id="portion"></select>
       <div class="start">
@@ -46,7 +67,7 @@
       </div>
     </div>
 
-    <fieldset class="step">
+    <fieldset class="step" data-in="page">
       <legend class="h">Lettering</legend>
       <div class="styles">
         <label><input type="radio" name="style" value="torah"><span class="he scroll" lang="he" dir="rtl">שלום</span><span>Like a Torah</span></label>
@@ -55,7 +76,7 @@
       </div>
     </fieldset>
 
-    <div class="step">
+    <div class="step" data-in="page">
       <label class="h" for="sizeRange">Letter height</label>
       <div class="size">
         <input type="range" id="sizeRange">
@@ -65,27 +86,30 @@
     </div>
 
     <div class="step go">
+      <label class="h" for="file">Your file</label>
+      <select id="file">
+        <option value="both">Page and shelf together</option>
+        <option value="page">Page only</option>
+        <option value="shelf">Shelf only</option>
+        <option value="blank">Lettering for a shelf that is already cut</option>
+      </select>
+      <p id="nudge" class="fine" hidden>The shelf has no name yet. <button type="button" id="addName" class="link">Add your name</button></p>
       <button id="download" class="primary" type="button" disabled>Download SVG</button>
       <div id="next" hidden>
         <p>Saved as <b id="fileName"></b>. In the Glowforge app:</p>
-        <ol>
-          <li>Upload the file and place it on your wood.</li>
-          <li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>
-          <li>Set the <i class="r"></i> red outline to <b>Cut</b>, and make sure it runs last.</li>
-        </ol>
+        <ol id="steps"></ol>
       </div>
     </div>
 
     <details class="teacher">
       <summary>Teacher settings</summary>
       <div class="dims">
-        <label>Cut width <span><input type="number" id="dimW" step="0.1"> mm</span></label>
-        <label>Cut height <span><input type="number" id="dimH" step="0.1"> mm</span></label>
         <label>Text width <span><input type="number" id="dimTW" step="0.1"> mm</span></label>
         <label>Text height <span><input type="number" id="dimTH" step="0.1"> mm</span></label>
       </div>
       <label class="check"><input type="checkbox" id="elohim"> Write <bdi lang="he">אלקים</bdi> for God's name <bdi lang="he">אלהים</bdi></label>
       <p class="fine">The four-letter name always appears as <bdi lang="he">ה׳</bdi>, because practice pieces get thrown away.</p>
+      <button id="reset" type="button" class="quiet">Reset to defaults</button>
       <button id="copyLink" type="button" class="quiet">Copy a link with these settings</button>
       <p id="linkNote" class="fine" role="status"></p>
     </details>

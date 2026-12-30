@@ -8,11 +8,11 @@ export const STYLES = {
 };
 
 const fonts = new Map();
-export function loadFont(file) {
+export function loadFont(file, latin = false) {
   if (!fonts.has(file)) {
     const job = fetch(`fonts/${file}`).then(async r => {
       if (!r.ok) throw new Error(`Font ${file} is missing`);
-      return new Lettering(await r.arrayBuffer());
+      return new Lettering(await r.arrayBuffer(), latin);
     });
     fonts.set(file, job);
     job.catch(() => fonts.delete(file));
@@ -21,12 +21,14 @@ export function loadFont(file) {
 }
 
 export class Lettering {
-  constructor(bytes) {
+  constructor(bytes, latin = false) {
+    this.latin = latin;
     this.font = new hb.Font(new hb.Face(new hb.Blob(bytes)));
     this.words = new Map();
     this.glyphs = new Map();
     // Letter height is the height of a he, so 3 mm means the same thing in every style.
-    const he = this.shape('ה');
+    // In a Latin font it is the height of a capital H.
+    const he = this.shape(latin ? 'H' : 'ה');
     this.unit = Math.max(...he.glyphs.flatMap(g => this.outline(g.id).flatMap(c => c.p.filter((_, i) => i % 2))));
     this.space = this.shape(' ').advance / this.unit;
     this.words.clear();
@@ -35,8 +37,8 @@ export class Lettering {
   shape(text) {
     const buf = new hb.Buffer();
     buf.addText(text);
-    buf.setDirection(hb.Direction.RTL);
-    buf.setScript('Hebr');
+    buf.setDirection(this.latin ? hb.Direction.LTR : hb.Direction.RTL);
+    buf.setScript(this.latin ? 'Latn' : 'Hebr');
     hb.shape(this.font, buf);
     const pos = buf.getGlyphPositions();
     let x = 0;

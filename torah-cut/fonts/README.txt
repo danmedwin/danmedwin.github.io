@@ -5,3 +5,6 @@ Both files are unmodified copies from the Debian packages culmus-fancy and culmu
 
 Page lettering (SIL Open Font License 1.1):
   Assistant, Frank Ruhl Libre. See the OFL files.
+
+Shelf lettering (SIL Open Font License 1.1, see OFL-FrankRuhlLibre.txt):
+  FrankRuhlLibre-Bold-latin.ttf, FrankRuhlLibre-Bold-hebrew.ttf: the bold weight taken from the variable fonts above.
