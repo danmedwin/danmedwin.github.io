@@ -4,8 +4,8 @@
 import { loadFont } from './lettering.js';
 import { guardName } from './text.js';
 
-const HALF = 63.5, TAB = 3.05, BACK = 9, FRONT = -36;     // half the width, tab length, and the two long edges
-const TAB_AT = [1, -22];                                  // the end tabs, off centre so the shelf fits one way round
+const HALF = 63.5, TAB = 3.05, BACK = 15, FRONT = -36;     // half the width, tab length, and the two long edges
+const TAB_AT = [1, -22];                                  // the end tabs, centred. The holes are not: they sit 3 mm nearer the front
 const HOLE_X = 42.5, HOLE_AT = -12;                       // where the handles' feet stand
 const ARM = 4.8, SLOT = 1.75;                             // half the length and half the width of a plus hole
 const KERF = 0.2, BORDER = 1.5;                           // the laser's cut, per side; blank edge round the file
@@ -14,7 +14,7 @@ const r3 = v => +v.toFixed(3);
 export const SHELF = { half: HALF, back: BACK, front: FRONT, margin: BORDER + KERF,
   w: r3(2 * (HALF + TAB + KERF + BORDER)), h: r3(BACK - FRONT + 2 * (KERF + BORDER)) };
 // The lettering stays on the open strip in front of the holes.
-const AREA = { x: -59, w: 118, y: 28.5, h: 14 };
+const AREA = { x: -59, w: 118, y: 34.5, h: 14 };
 const NAME = 6.5, LINE = 3.4, GAP = 2, HEBREW = 0.92;     // letter heights, space between the lines, and Hebrew next to English capitals
 
 const y = n => BACK - n;

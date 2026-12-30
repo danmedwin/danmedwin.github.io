@@ -427,10 +427,11 @@ $('download').onclick = () => {
   $('next').hidden = false;
   $('fileName').textContent = name;
   const black = '<li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>', red = 'the <i class="r"></i> red outline';
-  $('steps').innerHTML = kind === 'blank' ? `<li>Lay the blank shelf in the machine. Its front is the side with more wood beyond the end tabs. Turn that side toward you.</li>
-<li>Upload the file and drag the letters onto the front strip, between the edge and the two plus-shaped holes.</li>${black}`
+  const build = '<li>When you build the stand, slide the shelf in with the lettering facing up, at the front.</li>';
+  $('steps').innerHTML = kind === 'blank' ? `<li>Lay the blank shelf in the machine. The two plus-shaped holes sit a little closer to its front edge. Turn that edge toward you.</li>
+<li>Upload the file and drag the letters onto the front strip, between the edge and the holes.</li>${black}${build}`
     : `<li>Upload the file and place it on your wood.</li>${black}
-<li>Set ${kind === 'page' ? red : `the <i class="b"></i> blue holes and the <i class="r"></i> red outline${kind === 'both' ? 's' : ''}`} to <b>Cut</b>, and make sure red runs last.</li>`;
+<li>Set ${kind === 'page' ? red : `the <i class="b"></i> blue holes and the <i class="r"></i> red outline${kind === 'both' ? 's' : ''}`} to <b>Cut</b>, and make sure red runs last.</li>${kind === 'page' ? '' : build}`;
 };
 
 showMode(); showDims(); showView(); fillStart(); render();
