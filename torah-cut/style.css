@@ -30,6 +30,22 @@ select { width: 100%; }
 .aliyot button:hover { background: var(--blue-wash); }
 .aliyot button[aria-pressed=true] { background: var(--blue); color: #fff; }
 
+[hidden] { display: none !important; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #8a98a3; border-radius: 4px; overflow: hidden; background: var(--field); }
+.modes label { position: relative; display: grid; place-items: center; height: 2.75rem; font-weight: 600; cursor: pointer; }
+.modes label + label { border-left: 1px solid #8a98a3; }
+.modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modes label:hover { background: var(--blue-wash); }
+.modes label:has(:checked) { background: var(--blue); color: #fff; }
+.modes label:has(:focus-visible) { outline: 3px solid #e0912f; outline-offset: -3px; }
+textarea { width: 100%; font: 1.75rem/1.55 Taamey, serif; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; padding: .2rem .7rem; resize: vertical; text-align: center; }
+.keys { display: grid; grid-template-columns: repeat(9, 1fr); gap: .25rem; margin-top: .5rem; }
+.keys button { min-width: 0; height: 2.5rem; padding: 0; font: 1.3rem/1 Taamey, serif; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.keys button:hover { background: var(--blue-wash); }
+.keys .wide { grid-column: span 3; font: 600 .9375rem Assistant, sans-serif; }
+.keys.vowels { grid-template-columns: repeat(7, 1fr); }
+[data-mode=own] .styles { grid-template-columns: 1fr 1fr; }
+
 .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 .styles label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .3rem; padding: .7rem .3rem .55rem; text-align: center; font-size: .875rem; line-height: 1.2; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; cursor: pointer; }
 .styles input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }

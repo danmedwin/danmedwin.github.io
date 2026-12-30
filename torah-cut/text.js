@@ -68,6 +68,19 @@ export function guardName(word, elohim = true) {
   return word;
 }
 
+// Cleans up text a student typed. Returns { lines, dropped }; dropped is true if anything wasn't Hebrew.
+export function prepareOwn(typed, style, elohim = true) {
+  const plain = typed.replace(/[\u200c-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\u2018\u2019']/g, '\u05f3')
+    .replace(/[\u201c\u201d"]/g, '\u05f4').replace(/[-\u2010-\u2015]/g, '\u05be');
+  const hebrew = plain.replace(/[^\u05d0-\u05ea\u05b0-\u05bc\u05be\u05c1\u05c2\u05c7\u05f3\u05f4\s]/g, '');
+  const lines = hebrew.split('\n').map(line => {
+    const words = line.trim().split(/\s+/).filter(w => letters(w)).map(w => guardName(w, elohim));
+    const text = words.join(' ');
+    return style === 'torah' ? text.replace(MARKS, '') : text;
+  }).filter(Boolean);
+  return { lines, dropped: hebrew.length !== plain.length };
+}
+
 // Returns the words of one verse as { t: text, join, gap }. join is true after a maqaf, where there is no space.
 // gap is 'open' or 'closed' where a Torah scroll has a paragraph break after the word.
 export function prepare(raw, style, elohim = true) {

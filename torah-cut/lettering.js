@@ -61,7 +61,7 @@ export class Lettering {
   word(text) {
     if (!this.words.has(text)) {
       // The scroll font has no geresh or maqaf, so its apostrophe and hyphen stand in.
-      const s = this.shape(this.hasGeresh ? text.replaceAll('\u2011', '\u05be') : text.replaceAll('\u05f3', "'").replaceAll('\u2011', '-'));
+      const s = this.shape(this.hasGeresh ? text.replaceAll('\u2011', '\u05be') : text.replaceAll('\u05f3', "'").replaceAll('\u05f4', '"').replaceAll('\u2011', '-'));
       if (s.glyphs.some(g => g.id === 0)) throw new Error(`The font cannot draw "${text}"`);
       // Some letters lean past their own width (the flag of a lamed, for example). over/under say how far.
       const xs = s.glyphs.flatMap(g => this.outline(g.id).flatMap(c => c.p.filter((_, i) => i % 2 === 0).map(x => x + g.x)));
@@ -83,6 +83,32 @@ export class Lettering {
     }
     return d;
   }
+}
+
+// Centres a few lines of the student's own text in the area. The size is limited to what fits.
+export function centre(font, style, lines, h, area) {
+  const pitch = style === 'torah' ? 1.75 : 1.95;
+  // Measure the ink at letter height 1. Everything scales from there.
+  const inked = lines.map((text, i) => {
+    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    for (const g of font.word(text).glyphs) for (const { p } of font.outline(g.id)) {
+      for (let k = 0; k < p.length; k += 2) {
+        const x = (g.x + p[k]) / font.unit, y = i * pitch - (g.y + p[k + 1]) / font.unit;
+        b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y);
+      }
+    }
+    return b;
+  });
+  const top = Math.min(...inked.map(b => b.y0)), bottom = Math.max(...inked.map(b => b.y1));
+  const width = Math.max(...inked.map(b => b.x1 - b.x0));
+  const most = Math.floor(Math.min(area.w / width, area.h / (bottom - top)) * 10) / 10;
+  const size = Math.min(most, h ?? Math.round(most * 8) / 10);      // to start with, leave some room round it
+  const base = area.y + area.h / 2 - (top + bottom) / 2 * size;
+  const paths = lines.map((text, i) => {
+    const left = area.x + area.w / 2 - (inked[i].x0 + inked[i].x1) / 2 * size;
+    return font.path(text, size, left, base + i * pitch * size);
+  });
+  return { paths, size, most };
 }
 
 // Breaks verses into lines. verses: one list of words per verse, from prepare() in text.js.
