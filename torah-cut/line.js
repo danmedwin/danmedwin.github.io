@@ -11,15 +11,30 @@ const HEBREW = 0.92, PITCH = 1.6;                              // Hebrew next to
 const HEB = '\\u0591-\\u05ea\\u05f3\\u05f4';
 const RUNS = new RegExp(`[${HEB}]+(?:[ ]+[${HEB}]+)*|[\\s·,:()]+|[^\\s·,:()${HEB}]+(?:[ :]+[^\\s·,:()${HEB}]+)*`, 'g');
 const isHebrew = t => /[\u05d0-\u05ea]/.test(t);
-function runs(line, elohim) {
+export function runs(line, elohim) {
   const text = line.normalize('NFC').replace(/[\u200c-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ')
     .replace(/([\u0591-\u05ea])['\u2019]/g, '$1\u05f3').replace(/([\u0591-\u05ea])["\u201d]/g, '$1\u05f4').replace(/([\u0591-\u05ea])-(?=[\u05d0-\u05ea])/g, '$1\u05be');
-  const list = (text.match(RUNS) || []).map(t => isHebrew(t)
-    ? { hebrew: true, t: t.split(' ').map(w => guardName(w, elohim)).join(' ') } : { hebrew: false, t });
-  const first = text.match(/[\u05d0-\u05ea]|\p{Script=Latin}/u);
-  if (!first || !isHebrew(first[0])) return list;
-  const turn = { '(': ')', ')': '(' };
-  return list.reverse().map(r => /^[\s·,:()]+$/.test(r.t) ? { ...r, t: [...r.t].reverse().map(c => turn[c] || c).join('') } : r);
+  // The base direction comes from the first letter, for the whole line and for each part of it.
+  const rightToLeft = t => isHebrew(t.match(/[\u05d0-\u05ea]|\p{Script=Latin}/u)?.[0] || '');
+  const parts = text.split(' · ').map(p => ordered(p, rightToLeft(p), elohim));
+  if (rightToLeft(text)) parts.reverse();
+  return parts.flatMap((p, i) => i ? [{ hebrew: false, t: ' · ' }, ...p] : p);
+}
+// One part, such as "Genesis 1:1\u20135" or its Hebrew. Neighbors that read the same way stay together, along with
+// the punctuation between them, so chapter and verse keep their order whichever way the rest of the line reads.
+const MARKS = /^[\s·,:()\u2013-]+$/, TURN = { '(': ')', ')': '(' };
+function ordered(part, base, elohim) {
+  const list = (part.match(RUNS) || []).map(t => ({ t, rtl: MARKS.test(t) ? null : isHebrew(t) }));
+  const near = (i, step) => { while (list[i] && list[i].rtl === null) i += step; return list[i] ? list[i].rtl : base; };
+  const groups = [];
+  list.forEach((r, i) => {
+    const before = near(i, -1), rtl = r.rtl ?? (before === near(i, 1) ? before : base);
+    const run = r.rtl ? { hebrew: true, t: r.t.split(' ').map(w => guardName(w, elohim)).join(' ') }
+      : { hebrew: false, t: r.rtl === null && rtl ? [...r.t].reverse().map(c => TURN[c] || c).join('') : r.t };
+    if (groups.at(-1)?.rtl === rtl) groups.at(-1).runs.push(run); else groups.push({ rtl, runs: [run] });
+  });
+  if (base) groups.reverse();
+  return groups.flatMap(g => g.rtl ? g.runs.reverse() : g.runs);
 }
 
 function measure(fonts, line, elohim) {
