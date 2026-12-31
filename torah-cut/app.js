@@ -147,7 +147,7 @@ $('sizeNumber').oninput = e => { const n = parseFloat(e.target.value); const [lo
 $('sizeNumber').onblur = e => { setSize(parseFloat(e.target.value)); $('sizeNumber').value = $('sizeRange').value; render(); };
 $('sizeNumber').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 
-let drawn = [];
+let drawn = [], guide = null;
 for (const b of $('views').children) b.onclick = () => { state.view = b.dataset.view; showView(); draw(drawn); };
 function showView() {
   document.body.dataset.view = state.view;
@@ -220,6 +220,7 @@ function draw(paths) {
   el.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(n => +n.toFixed(2)).join(' '));
   el.style.setProperty('--w', view.w.toFixed(2)); el.style.setProperty('--h', view.h.toFixed(2));
   el.innerHTML = svg;
+  guide?.then(g => g.page({ paths, w, h })).catch(() => {});
 }
 
 function say(main, detail = '', kind = '') {
@@ -323,7 +324,6 @@ $('download').onclick = () => {
 };
 
 // ---- The two halves of the site: burning the page and building the Torah. The 3D part loads only when it's opened. ----
-let guide = null;
 async function showHalf() {
   const build = location.hash === '#build';
   $('burn').hidden = build; $('build').hidden = !build;

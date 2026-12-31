@@ -394,5 +394,6 @@ export async function open(page) {
   if (ready) { await document.fonts.load('20px Stam', 'תורה').catch(() => {}); burn(page); size(); }
   go(first ? 0 : step);
 }
+export function page(p) { if (ready) { burn(p); if (isOpen) still(); } }      // the student's page changed
 export function close() { isOpen = false; playing = false; }
 export const steps = STEPS;
