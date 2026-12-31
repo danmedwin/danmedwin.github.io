@@ -364,7 +364,7 @@ async function renderQuote(mine, area) {
     const [font, text] = await Promise.all([loadFont(STYLES[state.style].file), chapter(book, c)]);
     if (mine !== run) return;
     let words = prepare(text[v - 1], state.style, state.elohim);
-    if (quote) words = excerpt(words, quote.hebrew, state.elohim);
+    if (quote) words = excerpt(words, quote.hebrew);
     if (!words) throw new Error(`Quote not found in ${book} ${c}:${v}`);
     const result = fill(font, state.style, words, state.quoteSize, area);
     ownMost = result.most;

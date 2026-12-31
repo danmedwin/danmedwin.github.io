@@ -1,8 +1,8 @@
 // Famous lines from each portion, for the "One quote" page. Edit freely: one line each, as
 //   chapter:verse | the Hebrew words, letters only, as the scroll spells them | how it sounds | what it means
 // The page burns the words from Sefaria's text of that verse, so the letters here only say which words to use.
-// They must match the verse exactly (all were checked against Sefaria on Dec 31, 2026). A * marks a name of God that is
-// also an ordinary word or needs its own respectful spelling. Translations are our own, and gender neutral for God.
+// They must match the verse exactly (all were checked against Sefaria on Dec 31, 2026). Translations are
+// our own, and gender neutral for God.
 const LIST = `
 Bereshit
 1:1 | בראשית ברא אלהים את השמים ואת הארץ | B'reishit bara Elohim eit hashamayim v'eit haaretz | In the beginning God created the heavens and the earth
@@ -61,7 +61,7 @@ Vayechi
 Shemot
 3:5 | המקום אשר אתה עומד עליו אדמת קדש הוא | Hamakom asher atah omeid alav admat kodesh hu | The place where you are standing is holy ground
 3:2 | והנה הסנה בער באש והסנה איננו אכל | V'hinei has'neh bo-eir ba-eish v'has'neh einenu ukal | The bush was burning with fire, but it was not burned up
-3:14 | *אהיה אשר *אהיה | Ehyeh asher Ehyeh | I will be what I will be
+3:14 | אהיה אשר אהיה | Ehyeh asher Ehyeh | I will be what I will be
 5:1 | שלח את עמי | Shalach et ami | Let My people go
 Vaera
 6:7 | ולקחתי אתכם לי לעם | V'lakachti etchem li l'am | I will take you to be My people
@@ -98,7 +98,7 @@ Tetzaveh
 28:2 | לכבוד ולתפארת | L'chavod ul'tifaret | For dignity and for beauty
 29:45 | ושכנתי בתוך בני ישראל | V'shachanti b'toch b'nei Yisrael | I will dwell among the people of Israel
 Ki Tisa
-34:6 | יהוה יהוה *אל רחום וחנון ארך אפים ורב חסד ואמת | Adonai, Adonai, El rachum v'chanun, erech apayim v'rav chesed ve-emet | Adonai, Adonai, God of compassion and grace, slow to anger, full of kindness and truth
+34:6 | יהוה יהוה אל רחום וחנון ארך אפים ורב חסד ואמת | Adonai, Adonai, El rachum v'chanun, erech apayim v'rav chesed ve-emet | Adonai, Adonai, God of compassion and grace, slow to anger, full of kindness and truth
 31:16 | ושמרו בני ישראל את השבת | V'sham'ru v'nei Yisrael et haShabbat | The people of Israel shall keep Shabbat
 33:14 | פני ילכו והנחתי לך | Panai yeileichu vahanichoti lach | My presence will go with you, and I will give you rest
 33:18 | הראני נא את כבדך | Hareini na et k'vodecha | Please, let me see Your glory
@@ -160,7 +160,7 @@ Nasso
 6:25 | יאר יהוה פניו אליך ויחנך | Ya-eir Adonai panav eilecha vichuneka | May Adonai's face shine on you with grace
 6:26 | ישא יהוה פניו אליך וישם לך שלום | Yisa Adonai panav eilecha v'yaseim l'cha shalom | May Adonai's face turn toward you and give you peace
 Beha'alotcha
-12:13 | *אל נא רפא נא לה | El na r'fa na lah | Please, God, please heal her
+12:13 | אל נא רפא נא לה | El na r'fa na lah | Please, God, please heal her
 10:35 | ויהי בנסע הארן ויאמר משה | Vay'hi binso-a haaron vayomer Moshe | When the Ark set out, Moses would say
 11:29 | ומי יתן כל עם יהוה נביאים | Umi yitein kol am Adonai n'vi-im | If only all of Adonai's people were prophets!
 8:2 | בהעלתך את הנרת | B'haalot'cha et haneirot | When you light the lamps
