@@ -47,7 +47,7 @@ function measure(fonts, line, h, elohim) {
   return row;
 }
 
-// Lays out the name with the portion and date under it: on one line if that stays readable, otherwise on two.
+// Lays out the name with the details under it: on one line if that stays readable, otherwise on two.
 // Paths have the top left of the cut line at x, y.
 export async function layPlate({ name, details }, elohim, x, y) {
   const [latin, hebrew] = await Promise.all([loadFont('FrankRuhlLibre-Bold-latin.ttf', true), loadFont('FrankRuhlLibre-Bold-hebrew.ttf')]);
@@ -59,9 +59,17 @@ export async function layPlate({ name, details }, elohim, x, y) {
     const fit = Math.min(1, (AREA.h - gap) / ink);
     return { rows, ink, gap, fit, small: Math.min(...rows.map(r => r.h * fit)) };
   };
-  const rest = details.filter(Boolean);
-  let best = layout(rest.length > 1 ? [rest.join(' · ')] : rest);
-  if (rest.length > 1 && !best.missing && best.small < SMALL) { const split = layout(rest); if (split.small > best.small) best = split; }
+  // Each detail is a text, or [text, shorter text] for when there isn't room.
+  let best = null;
+  for (const short of [0, 1]) {
+    const rest = details.filter(Boolean).map(d => Array.isArray(d) ? d[short] : d);
+    const tries = [rest.length ? [rest.join(' · ')] : [], ...rest.slice(1).map((_, i) => [rest.slice(0, i + 1).join(' · '), rest.slice(i + 1).join(' · ')])];
+    for (const t of tries) {
+      if (best && (best.missing || best.small >= SMALL)) break;
+      const now = layout(t);
+      if (!best || now.missing || now.small > best.small) best = now;
+    }
+  }
   if (best.missing) return { paths: [], missing: best.missing };
   let at = y + AREA.y + (AREA.h - best.ink * best.fit - best.gap) / 2;
   const paths = best.rows.map(r => {
@@ -82,11 +90,19 @@ function numeral(n) {
   else s += ['', ...'יכלמנסעפצ'][Math.floor(n / 10)] + ['', ...'אבגדהוזחט'][n % 10];
   return s.length > 1 ? `${s.slice(0, -1)}\u05f4${s.at(-1)}` : `${s}\u05f3`;
 }
+// The verses on the page: a and z are [chapter, verse].
+const BOOK = { Genesis: 'בראשית', Exodus: 'שמות', Leviticus: 'ויקרא', Numbers: 'במדבר', Deuteronomy: 'דברים' };
+const BRIEF = { Genesis: 'Gen', Exodus: 'Ex', Leviticus: 'Lev', Numbers: 'Num', Deuteronomy: 'Deut' };
+export function writeVerses(book, a, z, hebrew) {
+  const n = hebrew ? v => numeral(v).replace(/[\u05f3\u05f4]/g, '') : String, at = ([c, v]) => `${n(c)}:${n(v)}`;
+  const end = String(a) === String(z) ? '' : `\u2013${a[0] === z[0] ? n(z[1]) : at(z)}`;
+  return (hebrew ? [BOOK[book], BOOK[book]] : [book, BRIEF[book]]).map(name => `${name} ${at(a)}${end}`);
+}
 export function writeDate(iso, hebrew) {
   const [y, m, d] = (iso || '').split('-').map(Number);
   if (!y || y < 1900) return '';
   const day = new Date(y, m - 1, d, 12);
-  if (!hebrew) return day.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  if (!hebrew) return ['long', 'short'].map(month => day.toLocaleDateString('en-US', { year: 'numeric', month, day: 'numeric' }));
   const part = Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-hebrew', { year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(day).map(p => [p.type, p.value]));
   return `${numeral(+part.day)} ב${MONTHS[part.month] || part.month} ${numeral(+part.year % 1000)}`;
 }

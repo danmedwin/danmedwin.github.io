@@ -3,7 +3,7 @@ import { chapter, prepare, prepareOwn, excerpt, showQuote } from './text.js?v=7'
 import { model } from './model.js?v=7';
 import { STYLES, loadFont, arrange, centre, fill } from './lettering.js?v=7';
 import { QUOTES } from './quotes.js?v=7';
-import { PLATE, plateOutline, layPlate, writeDate } from './plate.js?v=7';
+import { PLATE, plateOutline, layPlate, writeDate, writeVerses } from './plate.js?v=7';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
 const PAGE = {
@@ -19,7 +19,7 @@ const PLATE_GAP = 3;                                        // between the page'
 
 const $ = id => document.getElementById(id);
 const state = { mode: 'portion', own: '', ownSize: null, quote: 0, verse: null, quoteSize: null,
-  plate: { on: false, name: '', date: '', hebrew: false, portion: true }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
+  plate: { on: false, name: '', date: '', hebrew: false, portion: true, verses: false }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
 let output = null, run = 0, ownMost = 40, plate = null;
 
@@ -181,13 +181,15 @@ $('plateOn').onchange = e => { state.plate.on = e.target.checked; $('plate').hid
 $('plateName').oninput = e => { state.plate.name = e.target.value; render(); };
 $('plateDate').onchange = e => { state.plate.date = e.target.value; render(); };
 $('platePortionOn').onchange = e => { state.plate.portion = e.target.checked; render(); };
+$('plateVersesOn').onchange = e => { state.plate.verses = e.target.checked; render(); };
 for (const r of document.querySelectorAll('[name=lang]')) r.onchange = () => { state.plate.hebrew = r.value === 'he'; render(); };
 const platePlace = () => ({ x: page.border + (page.cutW - PLATE.w) / 2, y: page.border + page.cutH + PLATE_GAP });
-async function makePlate() {
+// verses: the first and last verse on the page, or null for a name or letter
+async function makePlate(verses) {
   const p = state.plate;
   if (!p.on) return null;
-  const [english, hebrew] = PORTIONS[state.portion], { x, y } = platePlace();
-  const details = [p.portion && (p.hebrew ? `פרשת ${hebrew}` : `Parashat ${english}`), writeDate(p.date, p.hebrew)];
+  const [english, hebrew, book] = PORTIONS[state.portion], { x, y } = platePlace();
+  const details = [p.portion && (p.hebrew ? `פרשת ${hebrew}` : `Parashat ${english}`), p.verses && verses && writeVerses(book, ...verses, p.hebrew), writeDate(p.date, p.hebrew)];
   return { ...await layPlate({ name: p.name.trim(), details }, state.elohim, x, y), outline: plateOutline(x, y), x, y };
 }
 
@@ -289,6 +291,17 @@ function say(main, detail = '', kind = '') {
   $('fit').textContent = main; $('detail').textContent = detail; $('status').dataset.kind = kind;
 }
 
+// Makes the nameplate, once it's known which verses are on the page. False if a newer change has overtaken this one.
+async function setPlate(mine, verses) {
+  let board;
+  try { board = await makePlate(verses); } catch (err) { console.error(err); board = { ...platePlace(), paths: [], outline: plateOutline(platePlace().x, platePlace().y), failed: true }; }
+  if (mine !== run) return false;
+  plate = board;
+  $('plateNote').textContent = !plate ? '' : plate.failed ? 'The nameplate lettering did not load. Check the internet connection.' : plate.missing ? `The nameplate can't burn “${plate.missing}”. Take it out of the name.`
+    : !plate.paths.length ? 'Add a name, or something else to show.' : 'It is cut next to your page, in the same file.';
+  return true;
+}
+
 async function render() {
   const mine = ++run;
   output = null;
@@ -296,12 +309,6 @@ async function render() {
   $('next').hidden = true;
   document.body.classList.add('busy');
   const area = { x: page.border + (page.cutW - page.textW) / 2, y: page.border + (page.cutH - page.textH) / 2, w: page.textW, h: page.textH };
-  let board;
-  try { board = await makePlate(); } catch (err) { console.error(err); board = { ...platePlace(), paths: [], outline: plateOutline(platePlace().x, platePlace().y), failed: true }; }
-  if (mine !== run) return;
-  plate = board;
-  $('plateNote').textContent = !plate ? '' : plate.failed ? 'The nameplate lettering did not load. Check the internet connection.' : plate.missing ? `The nameplate can't burn “${plate.missing}”. Take it out of the name.`
-    : !plate.paths.length ? 'Add a name, a date or the portion.' : 'It is cut next to your page, in the same file.';
   if (state.mode === 'own') return renderOwn(mine, area);
   if (state.mode === 'quote') return renderQuote(mine, area);
   const [name, , book] = PORTIONS[state.portion];
@@ -323,13 +330,13 @@ async function render() {
       result = arrange(font, state.style, verses, state.size, area, state.whole);
       if (!result.all || i >= list.length) break;
     }
-    if (mine !== run) return;
+    const a = refs[0], z = refs[result.count - 1] || a;
+    if (mine !== run || !await setPlate(mine, [a, z])) return;
     draw(result.paths);
     document.body.classList.remove('busy');
     if (!result.words) { say('These letters are too big for the page.', 'Choose a smaller size.', 'warn'); return; }
     if (result.wide) { say('A word is wider than the page at this size.', 'Choose a smaller size.', 'warn'); return; }
 
-    const a = refs[0], z = refs[result.count - 1];
     const range = result.count === 1 ? `${book} ${a.join(':')}` : `${book} ${a.join(':')} to ${a[0] === z[0] ? z[1] : z.join(':')}`;
     let detail = `${result.words} words on ${result.lines} ${result.lines === 1 ? 'line' : 'lines'}.`;
     let kind = '';
@@ -367,6 +374,7 @@ async function renderQuote(mine, area) {
     if (quote) words = excerpt(words, quote.hebrew);
     if (!words) throw new Error(`Quote not found in ${book} ${c}:${v}`);
     const result = fill(font, state.style, words, state.quoteSize, area);
+    if (!await setPlate(mine, [[c, v], [c, v]])) return;
     ownMost = result.most;
     showSize(result.size);
     draw(result.paths);
@@ -389,7 +397,7 @@ async function renderQuote(mine, area) {
 async function renderOwn(mine, area) {
   try {
     const font = await loadFont(STYLES[state.style].file);
-    if (mine !== run) return;
+    if (mine !== run || !await setPlate(mine, null)) return;
     const { lines, dropped } = prepareOwn(state.own, state.style, state.elohim);
     document.body.classList.remove('busy');
     if (!lines.length) {

@@ -91,7 +91,10 @@
               <label><input type="radio" name="lang" value="he"><span>Hebrew</span></label>
             </div></div>
         </div>
-        <label class="check"><input type="checkbox" id="platePortionOn" checked> Include the portion</label>
+        <div class="include"><span class="sub" id="incLabel">Also show</span><div role="group" aria-labelledby="incLabel">
+          <label class="check"><input type="checkbox" id="platePortionOn" checked> Portion name</label>
+          <label class="check" data-for="portion quote"><input type="checkbox" id="plateVersesOn"> Verses</label>
+        </div></div>
         <select id="platePortion" aria-label="Portion on the nameplate" data-for="own"></select>
         <p id="plateNote" class="fine" role="status"></p>
       </div>
