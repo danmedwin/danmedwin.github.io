@@ -31,10 +31,9 @@ const box = (cls, x0, y0, x1, y1, more = '') =>
 // The stand (make_full_test.py). The wheels rest on the shelf, the feet hang through its two notches, and one wall
 // stands behind all four wheels. The shelf is drawn a little from above: DEPTH is how much its depth is flattened.
 const DEPTH = 0.42, FEET = 12, SHELF_FRONT = -32, SHELF_BACK = 14.9, NOTCH = 7.5, MOUTH = 9.5;
-const LEG = 16.7;                             // how far the front of the sides reaches below the feet, as drawn
 const WALL = 84, BELOW = 25, SIDE_TOP = 39;
 
-export function model(page, inner, plate) {
+export function model(page, inner) {
   const height = page.cutH - GAP;                       // the roll
   const half = page.cutW / 2 - TUCK + ROLL;             // middle of the Torah to the centre of a roll
   const low = FOOT + WOOD, high = low + height;         // bottom and top of the rolls
@@ -48,10 +47,8 @@ export function model(page, inner, plate) {
   const shelfTop = `M${r2(-side)} ${Y(back)}V${Y(front)}${notch(-half)}${notch(half)}L${r2(side)} ${Y(front)}V${Y(back)}Z`;
   const edges = [[-side, -half - MOUTH], [-half + MOUTH, half - MOUTH], [half + MOUTH, side]].map(([a, b]) => box('m-edge', a, front - WOOD, b, front)
     + box('m-ply', a, front - WOOD * 0.72, b, front - WOOD * 0.6) + box('m-ply', a, front - WOOD * 0.36, b, front - WOOD * 0.24)).join('');
-  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + LEG + 8 };
+  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + 14 };
 
-  // The nameplate's two tabs fill the slots in the shelf's front edge, and its panel stands on the table.
-  const hang = !plate ? '' : `<g transform="translate(${r2(-plate.w / 2)} ${r2(-front)})">${plate.inner}</g><rect x="${r2(-plate.w / 2)}" y="${Y(front - WOOD)}" width="${plate.w}" height="2.4" fill="url(#m-top)"/>`;
   const roll = cx => {
     let slits = '';
     for (let i = 0; i < COLUMNS; i++) {
@@ -82,14 +79,14 @@ export function model(page, inner, plate) {
 <linearGradient id="m-back" x2="0" y2="1"><stop offset="0" stop-color="#1d0e04" stop-opacity=".05"/><stop offset="1" stop-color="#1d0e04" stop-opacity=".45"/></linearGradient>
 <radialGradient id="m-floor"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 </defs>
-<ellipse cx="0" cy="${LEG}" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
+<ellipse cx="0" cy="4" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
 <path class="m-dark" d="${wall}"/><path d="${wall}" fill="url(#m-back)"/>
-<path class="m-wood" d="${shelfTop}"/>${edges}${hang}
+<path class="m-wood" d="${shelfTop}"/>${edges}
 <g transform="translate(${r2(-page.cutW / 2 - page.border)} ${r2(-pageY - page.border)})">${inner}</g>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-left)"/>
 <rect x="${r2(shade - 4.5)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-right)"/>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="${r2(2 * shade)}" height="2.2" fill="url(#m-top)"/>
 ${[-half, half].map(cx => roll(cx) + handle(cx) + wheel(cx, low - WOOD) + wheel(cx, high)).join('')}
-${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -LEG, Math.max(s * side, s * (side + WOOD)), FOOT + SIDE_TOP)).join('')}`;
+${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -4, Math.max(s * side, s * (side + WOOD)), FOOT + SIDE_TOP)).join('')}`;
   return { svg, view };
 }

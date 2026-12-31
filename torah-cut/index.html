@@ -76,15 +76,15 @@
     </div>
 
     <fieldset class="step">
-      <legend class="h">Nameplate</legend>
-      <label class="check"><input type="checkbox" id="plateOn"> Add a nameplate for the front of the stand</label>
-      <div id="plate" class="plate" hidden>
-        <label class="sub" for="plateName">Your name, in Hebrew or English</label>
-        <input type="text" id="plateName" dir="auto" maxlength="40" autocomplete="off" spellcheck="false">
-        <div id="plateKeys" class="keys" dir="rtl" role="group" aria-label="Hebrew letters for your name" hidden></div>
-        <button type="button" id="plateKeysOn" class="link" aria-expanded="false" aria-controls="plateKeys">Show Hebrew letters</button>
+      <legend class="h">Your name and date</legend>
+      <label class="check"><input type="checkbox" id="lineOn"> Add a small line at the bottom of the page</label>
+      <div id="line" class="line" hidden>
+        <label class="sub" for="lineName">Your name, in Hebrew or English</label>
+        <input type="text" id="lineName" dir="auto" maxlength="40" autocomplete="off" spellcheck="false">
+        <div id="lineKeys" class="keys" dir="rtl" role="group" aria-label="Hebrew letters for your name" hidden></div>
+        <button type="button" id="lineKeysOn" class="link" aria-expanded="false" aria-controls="lineKeys">Show Hebrew letters</button>
         <div class="two">
-          <div><label class="sub" for="plateDate">Date (optional)</label><input type="date" id="plateDate" min="1900-01-01" max="2239-12-31"></div>
+          <div><label class="sub" for="lineDate">Date (optional)</label><input type="date" id="lineDate" min="1900-01-01" max="2239-12-31"></div>
           <div><span class="sub" id="langLabel">Date and portion in</span>
             <div class="modes" role="radiogroup" aria-labelledby="langLabel">
               <label><input type="radio" name="lang" value="en" checked><span>English</span></label>
@@ -92,20 +92,17 @@
             </div></div>
         </div>
         <div class="include"><span class="sub" id="incLabel">Also show</span><div role="group" aria-labelledby="incLabel">
-          <label class="check"><input type="checkbox" id="platePortionOn" checked> Portion name</label>
-          <label class="check" data-for="portion quote"><input type="checkbox" id="plateVersesOn"> Verses</label>
+          <label class="check"><input type="checkbox" id="linePortionOn" checked> Portion name</label>
+          <label class="check" data-for="portion quote"><input type="checkbox" id="lineVersesOn"> Verses</label>
         </div></div>
-        <select id="platePortion" aria-label="Portion on the nameplate" data-for="own"></select>
-        <div class="plate-size"><label class="sub" for="nameSize">Name size</label><div class="size"><input type="range" id="nameSize" step="0.1"><span class="num"><input type="number" id="nameSizeBox" step="0.1" inputmode="decimal" aria-label="Name size in millimeters"> mm</span></div></div>
-        <div class="plate-size"><label class="sub" for="restSize">Size of the text under it</label><div class="size"><input type="range" id="restSize" step="0.1"><span class="num"><input type="number" id="restSizeBox" step="0.1" inputmode="decimal" aria-label="Size of the text under the name, in millimeters"> mm</span></div></div>
-        <button type="button" id="plateAuto" class="link" hidden>Go back to automatic sizes</button>
-        <p id="plateNote" class="fine" role="status"></p>
+        <select id="linePortion" aria-label="Portion on the small line" data-for="own"></select>
+        <div class="line-size"><label class="sub" for="lineSize">Size of this line</label><div class="size"><input type="range" id="lineSize" step="0.1"><span class="num"><input type="number" id="lineSizeBox" step="0.1" inputmode="decimal" aria-label="Size of this line in millimeters"> mm</span></div></div>
+        <p id="lineNote" class="fine" role="status"></p>
       </div>
     </fieldset>
 
     <div class="step go">
       <button id="download" class="primary" type="button" disabled>Download SVG</button>
-      <button id="plateOnly" class="quiet only" type="button" hidden>Download just the nameplate</button>
       <div id="next" hidden>
         <p>Saved as <b id="fileName"></b>. In your laser cutter’s app:</p>
         <ol>

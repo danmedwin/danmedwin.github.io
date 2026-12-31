@@ -3,7 +3,7 @@ import { chapter, prepare, prepareOwn, excerpt, showQuote } from './text.js?v=7'
 import { model } from './model.js?v=7';
 import { STYLES, loadFont, arrange, centre, fill } from './lettering.js?v=7';
 import { QUOTES } from './quotes.js?v=7';
-import { PLATE, plateOutline, layPlate, writeDate, writeVerses, LEAST } from './plate.js?v=7';
+import { LINE, layLine, writeDate, writeVerses } from './line.js?v=7';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
 const PAGE = {
@@ -15,13 +15,13 @@ const PAGE = {
 const TEXT_MAX = { textW: 67, textH: 68 }, TEXT_MIN = 10;   // the page itself is fixed: its size sets every other part's size
 const SIZE = { min: 2, max: 4, step: 0.1, start: 3 };      // portion text; 2 mm was the smallest that read well in Dan's burn test
 const OWN_MIN = 4;                                          // smallest letters for a name or a quote, if there is room
-const PLATE_GAP = 3;                                        // between the page's cut line and the nameplate's
+const LINE_GAP = 2.8;                                       // between the Torah text and the small line under it
 
 const $ = id => document.getElementById(id);
 const state = { mode: 'portion', own: '', ownSize: null, quote: 0, verse: null, quoteSize: null,
-  plate: { on: false, name: '', date: '', hebrew: false, portion: true, verses: false, sizes: { name: null, rest: null } }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
+  line: { on: false, name: '', date: '', hebrew: false, portion: true, verses: false, size: LINE.start }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
-let output = null, run = 0, ownMost = 40, plate = null, shown = null;     // shown: the first and last verse on the page
+let output = null, run = 0, ownMost = 40, line = null;
 
 // ---- Settings carried in the link, so a teacher can set the page once for the class ----
 const query = new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ if (STYLES[query.get('style')]) state.style = query.get('style');
 state.size = num('size', SIZE.min, SIZE.max) ?? state.size;
 if (query.get('page') === 'name') state.mode = 'own';
 if (query.get('page') === 'quote') state.mode = 'quote';
-if (query.get('plate') === 'yes') state.plate.on = true;
+if (query.get('line') === 'yes') state.line.on = true;
 if (state.mode === 'own' && state.style === 'trope') state.style = 'vowels';
 const wanted = PORTIONS.findIndex(p => slug(p[0]) === query.get('portion'));
 if (wanted >= 0) state.portion = wanted;
@@ -64,7 +64,7 @@ for (const b of books) {
   g.label = b;
   PORTIONS.forEach((p, i) => { if (p[2] === b) g.append(new Option(`${p[0]}  ·  ${p[1]}`, i)); });
   $('portion').append(g);
-  $('platePortion').append(g.cloneNode(true));
+  $('linePortion').append(g.cloneNode(true));
 }
 function fillStart() {
   const list = portionVerses(state.portion), marks = aliyot(state.portion).map(String);
@@ -167,59 +167,52 @@ $('vowelKeys').append(...[['\u05b8', 'Kamatz'], ['\u05b7', 'Patach'], ['\u05b6',
   ['\u05bb', 'Kubutz'], ['\u05b0', 'Shva'], ['\u05bc', 'Dagesh'], ['\u05b2', 'Chataf patach'], ['\u05b1', 'Chataf segol'], ['\u05b3', 'Chataf kamatz'],
   ['\u05c1', 'Shin dot', 'ש'], ['\u05c2', 'Sin dot', 'ש']].map(([m, name, on = 'ב']) => key(on + m, name, m)));
 
-// ---- The nameplate ----
-$('plateKeys').append(...ALEPHBET.map(c => key(c, c, c, '', 'plateName')),
-  key('Space', 'Space', ' ', 'wide', 'plateName'), key('Delete', 'Delete', null, 'wide', 'plateName'));
-$('plateKeysOn').onclick = () => {
-  const show = $('plateKeys').hidden;
-  $('plateKeys').hidden = !show;
-  $('plateKeysOn').textContent = show ? 'Hide Hebrew letters' : 'Show Hebrew letters';
-  $('plateKeysOn').setAttribute('aria-expanded', show);
+// ---- The small line at the bottom of the page ----
+$('lineKeys').append(...ALEPHBET.map(c => key(c, c, c, '', 'lineName')),
+  key('Space', 'Space', ' ', 'wide', 'lineName'), key('Delete', 'Delete', null, 'wide', 'lineName'));
+$('lineKeysOn').onclick = () => {
+  const show = $('lineKeys').hidden;
+  $('lineKeys').hidden = !show;
+  $('lineKeysOn').textContent = show ? 'Hide Hebrew letters' : 'Show Hebrew letters';
+  $('lineKeysOn').setAttribute('aria-expanded', show);
 };
-$('plateOn').checked = state.plate.on; $('plate').hidden = !state.plate.on;
-$('plateOn').onchange = e => { state.plate.on = e.target.checked; $('plate').hidden = !state.plate.on; render(); };
-$('plateName').oninput = e => { state.plate.name = e.target.value; render(); };
-$('plateDate').onchange = e => { state.plate.date = e.target.value; render(); };
-$('platePortionOn').onchange = e => { state.plate.portion = e.target.checked; render(); };
-$('plateVersesOn').onchange = e => { state.plate.verses = e.target.checked; render(); };
-for (const r of document.querySelectorAll('[name=lang]')) r.onchange = () => { state.plate.hebrew = r.value === 'he'; render(); };
-for (const [k, id] of [['name', 'nameSize'], ['rest', 'restSize']]) {
-  const set = (n, end) => {
-    const lo = +$(id).min, hi = +$(id).max;
-    if (!Number.isFinite(n) || (!end && (n < lo || n > hi))) return;
-    state.plate.sizes[k] = Math.min(hi, Math.max(lo, n)); render();
-  };
-  $(id).oninput = e => set(+e.target.value);
-  $(id + 'Box').oninput = e => set(parseFloat(e.target.value));
-  $(id + 'Box').onchange = e => { set(parseFloat(e.target.value), true); };
-  $(id + 'Box').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('lineOn').checked = state.line.on; $('line').hidden = !state.line.on;
+$('lineOn').onchange = e => { state.line.on = e.target.checked; $('line').hidden = !state.line.on; render(); };
+$('lineName').oninput = e => { state.line.name = e.target.value; render(); };
+$('lineDate').onchange = e => { state.line.date = e.target.value; render(); };
+$('linePortionOn').onchange = e => { state.line.portion = e.target.checked; render(); };
+$('lineVersesOn').onchange = e => { state.line.verses = e.target.checked; render(); };
+for (const r of document.querySelectorAll('[name=lang]')) r.onchange = () => { state.line.hebrew = r.value === 'he'; render(); };
+const setLine = n => { state.line.size = Math.round(Math.min(+$('lineSize').max, Math.max(LINE.min, n)) * 10) / 10; render(); };
+$('lineSize').oninput = e => setLine(+e.target.value);
+$('lineSizeBox').oninput = e => { const n = parseFloat(e.target.value); if (n >= LINE.min && n <= +e.target.max) setLine(n); };
+$('lineSizeBox').onchange = e => { const n = parseFloat(e.target.value); e.target.value = $('lineSize').value; if (Number.isFinite(n)) setLine(n); };
+$('lineSizeBox').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+function showLine() {
+  $('lineNote').textContent = !line ? '' : line.failed ? 'The lettering for this line did not load. Check the internet connection.' : line.missing ? `This line can't burn “${line.missing}”. Take it out of the name.`
+    : !line.paths.length ? 'Add a name, or something else to show.' : line.size < LINE.min - 0.05 ? 'This is too much to read well. Leave something out.' : '';
+  if (!line?.paths.length) return;
+  const lo = Math.min(LINE.min, line.most), hi = line.most, now = Math.min(hi, Math.round(line.size * 10) / 10);
+  for (const el of [$('lineSize'), $('lineSizeBox')]) { el.min = lo; el.max = hi; }
+  $('lineSize').value = now;
+  if (document.activeElement !== $('lineSizeBox')) $('lineSizeBox').value = now;
+  $('lineSize').style.setProperty('--at', `${hi > lo ? (now - lo) / (hi - lo) * 100 : 100}%`);
 }
-$('plateAuto').onclick = () => { state.plate.sizes = { name: null, rest: null }; render(); };
-function showPlateSizes() {
-  for (const [k, id] of [['name', 'nameSize'], ['rest', 'restSize']]) {
-    const hi = plate?.most?.[k] || 0, now = Math.min(hi, Math.round((plate?.[k] || 0) * 10) / 10), lo = Math.min(LEAST[k], now);
-    $(id).closest('.plate-size').hidden = !hi;
-    for (const el of [$(id), $(id + 'Box')]) { el.min = lo; el.max = hi; }
-    $(id).value = now;
-    if (document.activeElement !== $(id + 'Box')) $(id + 'Box').value = now;
-    $(id).style.setProperty('--at', `${hi > lo ? (now - lo) / (hi - lo) * 100 : 100}%`);
-  }
-  $('plateAuto').hidden = Object.values(state.plate.sizes).every(v => v === null);
-  $('plateOnly').hidden = !plate?.paths.length;
-}
-const platePlace = () => ({ x: page.border + (page.cutW - PLATE.w) / 2, y: page.border + page.cutH + PLATE_GAP });
 // verses: the first and last verse on the page, or null for a name or letter
-async function makePlate(verses, { x, y } = platePlace()) {
-  const p = state.plate;
+async function makeLine(verses) {
+  const p = state.line, bottom = page.border + page.cutH;
   if (!p.on) return null;
   const [english, hebrew, book] = PORTIONS[state.portion];
-  const details = [p.portion && (p.hebrew ? `פרשת ${hebrew}` : `Parashat ${english}`), p.verses && verses && writeVerses(book, ...verses, p.hebrew), writeDate(p.date, p.hebrew)];
-  return { ...await layPlate({ name: p.name.trim(), details }, state.elohim, x, y, p.sizes), outline: plateOutline(x, y), x, y };
+  const parts = [p.name.trim(), p.portion && (p.hebrew ? [`פרשת ${hebrew}`, hebrew] : [`Parashat ${english}`, english]), p.verses && verses && writeVerses(book, ...verses, p.hebrew), writeDate(p.date, p.hebrew)];
+  try { return await layLine(parts, p.size, state.elohim, page.border + page.cutW / 2, bottom); }
+  catch (err) { console.error(err); return { paths: [], top: bottom, failed: true }; }
 }
+// The Torah text gives up only the height that the small line needs.
+const above = (area, made) => made?.paths.length ? { ...area, h: Math.min(area.h, made.top - LINE_GAP - area.y) } : area;
 
-function setPortion(i) { state.portion = i; $('portion').value = $('platePortion').value = i; fillStart(); render(); }
-$('portion').value = $('platePortion').value = state.portion;
-$('portion').onchange = $('platePortion').onchange = e => setPortion(+e.target.value);
+function setPortion(i) { state.portion = i; $('portion').value = $('linePortion').value = i; fillStart(); render(); }
+$('portion').value = $('linePortion').value = state.portion;
+$('portion').onchange = $('linePortion').onchange = e => setPortion(+e.target.value);
 $('start').onchange = e => { state.start = pair(e.target.value); syncStart(); render(); };
 for (const r of document.querySelectorAll('[name=style]')) {
   r.checked = r.value === state.style;
@@ -263,7 +256,7 @@ $('copyLink').onclick = async () => {
   if (!state.elohim) q.set('names', 'elohim');
   if (state.whole) q.set('verses', 'full');
   if (state.mode === 'own') q.set('page', 'name'); else if (state.mode === 'quote') q.set('page', 'quote'); else q.set('size', state.size);
-  if (state.plate.on) q.set('plate', 'yes');
+  if (state.line.on) q.set('line', 'yes');
   q.set('style', state.style);
   const link = `${location.origin}${location.pathname}?${q}`;
   try { await navigator.clipboard.writeText(link); $('linkNote').textContent = 'Copied. Students who open it start with these settings.'; }
@@ -271,16 +264,15 @@ $('copyLink').onclick = async () => {
 };
 
 // ---- Drawing ----
-const sheet = () => ({ w: +(page.cutW + 2 * page.border).toFixed(3), h: +(page.cutH + 2 * page.border).toFixed(3) });     // the page alone
-const file = () => { const { w, h } = sheet(); return { w, h: plate ? +(h + PLATE_GAP + PLATE.h).toFixed(3) : h }; };
+const sheet = () => ({ w: +(page.cutW + 2 * page.border).toFixed(3), h: +(page.cutH + 2 * page.border).toFixed(3) });
 
 function svgFile() {
-  const { w, h } = file(), b = page.border;
+  const { w, h } = sheet(), b = page.border;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
 <g id="engrave-text" fill="#000000" stroke="none">
-${[...output.paths, ...(plate?.paths || [])].map(d => `<path d="${d}"/>`).join('\n')}
+${output.paths.map(d => `<path d="${d}"/>`).join('\n')}
 </g>
-${plate ? `<path id="nameplate-cut" d="${plate.outline}" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n` : ''}<path id="outline-cut-last" d="M${b} ${b}H${+(b + page.cutW).toFixed(3)}V${+(b + page.cutH).toFixed(3)}H${b}Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+<path id="outline-cut-last" d="M${b} ${b}H${+(b + page.cutW).toFixed(3)}V${+(b + page.cutH).toFixed(3)}H${b}Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>
 </svg>
 `;
 }
@@ -289,7 +281,7 @@ const GRAIN = `<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><
 
 function draw(paths) {
   drawn = paths;
-  const { w, h } = file(), b = page.border, inModel = state.view === 'torah';
+  const { w, h } = sheet(), b = page.border, inModel = state.view === 'torah';
   const wood = `x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}"`;
   let hidden = '';
   if (!inModel) {
@@ -300,10 +292,7 @@ function draw(paths) {
 <rect class="wood" ${wood}/><rect ${wood} filter="url(#grain)" opacity=".5"/>${hidden}
 <g class="burn">${paths.map(d => `<path d="${d}"/>`).join('')}</g>${inModel ? '' : `<rect class="cut" ${wood}/>`}`;
   let view = { x: 0, y: 0, w, h };
-  const board = plate && `<path class="wood" d="${plate.outline}"/><clipPath id="plateEdge"><path d="${plate.outline}"/></clipPath><path d="${plate.outline}" filter="url(#grain)" clip-path="url(#plateEdge)" opacity=".5"/>
-<g class="burn">${plate.paths.map(d => `<path d="${d}"/>`).join('')}</g>`;
-  if (inModel) ({ svg, view } = model(page, svg, plate && { w: PLATE.w, tab: PLATE.tab, inner: `<g transform="translate(${-plate.x} ${-plate.y})">${board}</g>` }));
-  else if (plate) svg += `${board}<path class="cut" d="${plate.outline}"/>`;
+  if (inModel) ({ svg, view } = model(page, svg));
   const el = $('preview');
   el.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(n => +n.toFixed(2)).join(' '));
   el.style.setProperty('--w', view.w.toFixed(2)); el.style.setProperty('--h', view.h.toFixed(2));
@@ -313,18 +302,6 @@ function draw(paths) {
 
 function say(main, detail = '', kind = '') {
   $('fit').textContent = main; $('detail').textContent = detail; $('status').dataset.kind = kind;
-}
-
-// Makes the nameplate, once it's known which verses are on the page. False if a newer change has overtaken this one.
-async function setPlate(mine, verses) {
-  let board;
-  try { board = await makePlate(verses); } catch (err) { console.error(err); board = { ...platePlace(), paths: [], outline: plateOutline(platePlace().x, platePlace().y), failed: true }; }
-  if (mine !== run) return false;
-  plate = board; shown = verses;
-  $('plateNote').textContent = !plate ? '' : plate.failed ? 'The nameplate lettering did not load. Check the internet connection.' : plate.missing ? `The nameplate can't burn “${plate.missing}”. Take it out of the name.`
-    : !plate.paths.length ? 'Add a name, or something else to show.' : 'It is cut next to your page, in the same file.';
-  showPlateSizes();
-  return true;
 }
 
 async function render() {
@@ -342,7 +319,7 @@ async function render() {
   try {
     const font = await loadFont(STYLES[state.style].file);
     const verses = [], refs = [];
-    let result, i = from, ch = null, text;
+    let result, i = from, ch = null, text, small = await makeLine([list[from], list[from]]);
     // Add verses until the page is full.
     while (true) {
       const stop = Math.min(list.length, i + 4);
@@ -352,11 +329,20 @@ async function render() {
         if (mine !== run) return;
         verses.push(prepare(text[v - 1], state.style, state.elohim)); refs.push(list[i]);
       }
-      result = arrange(font, state.style, verses, state.size, area, state.whole);
+      result = arrange(font, state.style, verses, state.size, above(area, small), state.whole);
       if (!result.all || i >= list.length) break;
     }
-    const a = refs[0], z = refs[result.count - 1] || a;
-    if (mine !== run || !await setPlate(mine, [a, z])) return;
+    // The small line can name the verses, and it can need a second line to do it. That takes room from the text, so go round again.
+    const a = refs[0], last = () => refs[result.count - 1] || a;
+    let z = last(), next = await makeLine([a, z]);
+    while (next && next.top < small.top - 0.01) {
+      small = next;
+      result = arrange(font, state.style, verses, state.size, above(area, small), state.whole);
+      z = last(); next = await makeLine([a, z]);
+    }
+    if (mine !== run) return;
+    line = next; showLine();
+    if (line) result.paths.push(...line.paths);
     draw(result.paths);
     document.body.classList.remove('busy');
     if (!result.words) { say('These letters are too big for the page.', 'Choose a smaller size.', 'warn'); return; }
@@ -384,11 +370,8 @@ async function render() {
   }
 }
 
-// Everything on the nameplate has to be burnable too.
-function allowDownload() {
-  if (plate) output.name = output.name.replace(/\.svg$/, '_nameplate.svg');
-  $('download').disabled = !!plate && !plate.paths.length;
-}
+// Everything on the small line has to be burnable too.
+const allowDownload = () => { $('download').disabled = !!(line?.missing || line?.failed); };
 
 async function renderQuote(mine, area) {
   const [name, , book] = PORTIONS[state.portion], quote = QUOTES[name][state.quote], [c, v] = quote ? quote.at : state.verse;
@@ -398,16 +381,19 @@ async function renderQuote(mine, area) {
     let words = prepare(text[v - 1], state.style, state.elohim);
     if (quote) words = excerpt(words, quote.hebrew);
     if (!words) throw new Error(`Quote not found in ${book} ${c}:${v}`);
-    const result = fill(font, state.style, words, state.quoteSize, area);
-    if (!await setPlate(mine, [[c, v], [c, v]])) return;
+    const small = await makeLine([[c, v], [c, v]]);
+    if (mine !== run) return;
+    line = small; showLine();
+    const result = fill(font, state.style, words, state.quoteSize, above(area, line));
+    if (line) result.paths.push(...line.paths);
     ownMost = result.most;
     showSize(result.size);
     draw(result.paths);
     document.body.classList.remove('busy');
-    const small = result.size < SIZE.min;
-    say(`${book} ${c}:${v}`, small ? 'This verse is too long to read well on the wood. Choose a shorter one.' : `Letters ${result.size} mm tall, on ${result.lines} ${result.lines === 1 ? 'line' : 'lines'}.`, small ? 'warn' : '');
+    const tiny = result.size < SIZE.min;
+    say(`${book} ${c}:${v}`, tiny ? 'This verse is too long to read well on the wood. Choose a shorter one.' : `Letters ${result.size} mm tall, on ${result.lines} ${result.lines === 1 ? 'line' : 'lines'}.`, tiny ? 'warn' : '');
     $('preview').setAttribute('aria-label', `Preview of the mini Torah page with a quote from ${book} ${c}:${v}`);
-    if (small) return;
+    if (tiny) return;
     output = { paths: result.paths, name: `torah-cut_${slug(name)}_quote_${c}-${v}_${state.style}_${result.size}mm.svg` };
     allowDownload();
   } catch (err) {
@@ -422,15 +408,18 @@ async function renderQuote(mine, area) {
 async function renderOwn(mine, area) {
   try {
     const font = await loadFont(STYLES[state.style].file);
-    if (mine !== run || !await setPlate(mine, null)) return;
+    const small = await makeLine(null);
+    if (mine !== run) return;
+    line = small; showLine();
     const { lines, dropped } = prepareOwn(state.own, state.style, state.elohim);
     document.body.classList.remove('busy');
     if (!lines.length) {
-      draw([]);
+      draw(line?.paths || []);
       say(dropped ? 'This page burns Hebrew letters only.' : 'Type a Hebrew name or one letter.', 'You can use the letter buttons.', dropped ? 'warn' : '');
       return;
     }
-    const result = centre(font, state.style, lines, state.ownSize, area);
+    const result = centre(font, state.style, lines, state.ownSize, above(area, line));
+    if (line) result.paths.push(...line.paths);
     ownMost = result.most;
     showSize(result.size);
     draw(result.paths);
@@ -458,16 +447,6 @@ function save(svg, name) {
   $('fileName').textContent = name;
 }
 $('download').onclick = () => { if (output) save(svgFile(), output.name); };
-$('plateOnly').onclick = async () => {
-  const m = page.border, w = +(PLATE.w + 2 * m).toFixed(3), h = +(PLATE.h + 2 * m).toFixed(3), alone = await makePlate(shown, { x: m, y: m });
-  save(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
-<g id="engrave-text" fill="#000000" stroke="none">
-${alone.paths.map(d => `<path d="${d}"/>`).join('\n')}
-</g>
-<path id="nameplate-cut" d="${alone.outline}" fill="none" stroke="#ff0000" stroke-width="0.1"/>
-</svg>
-`, 'torah-cut_nameplate.svg');
-};
 
 // ---- The two halves of the site: burning the page and building the Torah. The 3D part loads only when it's opened. ----
 async function showHalf() {
