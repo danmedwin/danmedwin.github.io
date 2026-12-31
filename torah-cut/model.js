@@ -31,7 +31,7 @@ const box = (cls, x0, y0, x1, y1, more = '') =>
 // The stand (make_full_test.py). The wheels rest on the shelf, the feet hang through its two notches, and one wall
 // stands behind all four wheels. The shelf is drawn a little from above: DEPTH is how much its depth is flattened.
 const DEPTH = 0.42, FEET = 12, SHELF_FRONT = -32, SHELF_BACK = 14.9, NOTCH = 7.5, MOUTH = 9.5;
-const LEG = 17.5;                             // how far the front of the sides reaches below the feet, as drawn
+const LEG = 16.7;                             // how far the front of the sides reaches below the feet, as drawn
 const WALL = 84, BELOW = 25, SIDE_TOP = 39;
 
 export function model(page, inner, plate) {
@@ -50,8 +50,8 @@ export function model(page, inner, plate) {
     + box('m-ply', a, front - WOOD * 0.72, b, front - WOOD * 0.6) + box('m-ply', a, front - WOOD * 0.36, b, front - WOOD * 0.24)).join('');
   const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + LEG + 8 };
 
-  // The nameplate's necks sit in two slots in the shelf's front edge, its heads on top, and its panel just below.
-  const hang = !plate ? '' : `<g transform="translate(${r2(-plate.w / 2)} ${r2(-(front - WOOD - 0.3) - plate.tab)})">${plate.inner}</g><rect x="${r2(-plate.w / 2)}" y="${Y(front - WOOD)}" width="${plate.w}" height="2.4" fill="url(#m-top)"/>`;
+  // The nameplate's two tabs fill the slots in the shelf's front edge, and its panel stands on the table.
+  const hang = !plate ? '' : `<g transform="translate(${r2(-plate.w / 2)} ${r2(-front)})">${plate.inner}</g><rect x="${r2(-plate.w / 2)}" y="${Y(front - WOOD)}" width="${plate.w}" height="2.4" fill="url(#m-top)"/>`;
   const roll = cx => {
     let slits = '';
     for (let i = 0; i < COLUMNS; i++) {

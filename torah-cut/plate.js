@@ -4,11 +4,11 @@ import { loadFont } from './lettering.js?v=7';
 import { guardName } from './text.js?v=7';
 
 // The red cut line, exactly as in nameplate-blank.svg, with its 1.5 mm margin.
-const CUT = 'M1.500 24.660L1.561 25.274L1.743 25.875L2.038 26.428L2.437 26.913L2.922 27.312L3.475 27.607L4.076 27.789L4.690 27.850L62.710 27.850L63.324 27.789L63.925 27.607L64.478 27.312L64.963 26.913L65.362 26.428L65.657 25.875L65.839 25.274L65.900 24.660L65.900 10.640L65.839 10.026L65.657 9.425L65.362 8.872L64.963 8.387L64.478 7.988L63.925 7.693L63.324 7.511L62.710 7.450L54.900 7.450L54.900 4.500L56.900 4.500L56.900 1.500L44.500 1.500L44.500 4.500L46.500 4.500L46.500 7.450L20.900 7.450L20.900 4.500L22.900 4.500L22.900 1.500L10.500 1.500L10.500 4.500L12.500 4.500L12.500 7.450L4.690 7.450L4.076 7.511L3.475 7.693L2.922 7.988L2.437 8.387L2.038 8.872L1.743 9.425L1.561 10.026L1.500 10.640Z';
+const CUT = 'M1.500 24.560L1.561 25.174L1.743 25.775L2.038 26.328L2.437 26.813L2.922 27.212L3.475 27.507L4.076 27.689L4.690 27.750L62.710 27.750L63.324 27.689L63.925 27.507L64.478 27.212L64.963 26.813L65.362 26.328L65.657 25.775L65.839 25.174L65.900 24.560L65.900 7.540L65.839 6.926L65.657 6.325L65.362 5.772L64.963 5.287L64.478 4.888L63.925 4.593L63.324 4.411L62.710 4.350L56.900 4.350L56.900 1.500L44.500 1.500L44.500 4.350L22.900 4.350L22.900 1.500L10.500 1.500L10.500 4.350L4.690 4.350L4.076 4.411L3.475 4.593L2.922 4.888L2.437 5.287L2.038 5.772L1.743 6.325L1.561 6.926L1.500 7.540Z';
 const MARGIN = 1.5;
-export const PLATE = { w: 64.4, h: 26.35, tab: 5.95 };         // the cut line; the panel starts below the tabs
-const AREA = { x: 3.2, y: 5.95 + 3.2, w: 58, h: 14 };          // where lettering may go, inside the cut line
-const NAME = 5.6, LINE = 2.8, SMALL = 2.3, GAP = 1.7, HEBREW = 0.92;   // letter heights, space between lines, Hebrew next to English capitals
+export const PLATE = { w: 64.4, h: 26.25, tab: 2.85 };         // the cut line; the panel starts below the tabs
+const AREA = { x: 3.2, y: 2.85 + 3.2, w: 58, h: 17 };          // where lettering may go, inside the cut line
+const NAME = 6.4, LINE = 2.9, SMALL = 2.3, GAP = 1.7, HEBREW = 0.92;   // letter heights, space between lines, Hebrew next to English capitals
 
 // The outline as path data, with the top left of the cut line at x, y.
 export const plateOutline = (x, y) => CUT.replace(/([ML])([\d.]+) ([\d.]+)/g, (_, c, a, b) => `${c}${+(a - MARGIN + x).toFixed(3)} ${+(b - MARGIN + y).toFixed(3)}`);
