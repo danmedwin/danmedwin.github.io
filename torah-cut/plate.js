@@ -10,6 +10,8 @@ export const PLATE = { w: 64.4, h: 26.25, tab: 2.85 };         // the cut line; 
 const AREA = { x: 3.2, y: 2.85 + 3.2, w: 58, h: 17 };          // where lettering may go, inside the cut line
 const NAME = 6.4, LINE = 2.9, SMALL = 2.3, GAP = 1.7, HEBREW = 0.92;   // letter heights, space between lines, Hebrew next to English capitals
 
+export const LEAST = { name: 3, rest: 2 };                     // smallest letters someone can choose
+
 // The outline as path data, with the top left of the cut line at x, y.
 export const plateOutline = (x, y) => CUT.replace(/([ML])([\d.]+) ([\d.]+)/g, (_, c, a, b) => `${c}${+(a - MARGIN + x).toFixed(3)} ${+(b - MARGIN + y).toFixed(3)}`);
 
@@ -28,8 +30,8 @@ function runs(line, elohim) {
   return list.reverse().map(r => /^[\s·,:()]+$/.test(r.t) ? { ...r, t: [...r.t].reverse().map(c => turn[c] || c).join('') } : r);
 }
 
-function measure(fonts, line, h, elohim) {
-  const row = { h, parts: [], x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+function measure(fonts, line, elohim) {
+  const row = { parts: [], x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
   let x = 0;
   for (const { hebrew, t } of runs(line, elohim)) {
     const font = hebrew ? fonts.hebrew : fonts.latin, k = hebrew ? HEBREW : 1;
@@ -43,41 +45,54 @@ function measure(fonts, line, h, elohim) {
     row.parts.push({ font, t, k, x });
     x += word.w * k;
   }
-  if (row.x1 > row.x0) row.h = Math.min(h, AREA.w / (row.x1 - row.x0));
+  row.ink = row.y1 - row.y0; row.wide = AREA.w / (row.x1 - row.x0);        // height at letter size 1, and the size that fills the width
   return row;
 }
 
+// Works out the letter sizes. A size someone chose comes first, and the other line makes room for it.
+function sizes(top, under, pick) {
+  const room = AREA.h - GAP * Math.max(0, under.length - (top ? 0 : 1)), ink = under.reduce((n, r) => n + r.ink, 0);
+  const wide = Math.min(...under.map(r => r.wide)), want = pick.rest ?? (top ? LINE : NAME * 0.75);
+  let n = top ? Math.min(pick.name ?? NAME, top.wide) : 0, d = under.length ? Math.min(want, wide) : 0;
+  const N = top?.ink || 0, least = under.length ? Math.min(LEAST.rest, wide) : 0;
+  if (n * N + d * ink > room) {
+    if (pick.name != null && top) { n = Math.min(n, (room - least * ink) / N); d = ink ? Math.min(d, (room - n * N) / ink) : 0; }
+    else if (pick.rest != null) { d = Math.min(d, (room - Math.min(n, LEAST.name) * N) / ink); if (top) n = Math.min(n, (room - d * ink) / N); }
+    else { const k = room / (n * N + d * ink); n *= k; d *= k; }
+  }
+  return { n, d, want, mostName: top ? Math.min(top.wide, (room - least * ink) / N) : 0,
+    mostRest: ink ? Math.min(wide, (room - (pick.name != null ? n : Math.min(n, LEAST.name)) * N) / ink) : 0 };
+}
+
 // Lays out the name with the details under it: on one line if that stays readable, otherwise on two.
+// pick holds the letter heights someone chose, { name, rest }; null means "choose for me".
 // Paths have the top left of the cut line at x, y.
-export async function layPlate({ name, details }, elohim, x, y) {
+export async function layPlate({ name, details }, elohim, x, y, pick = {}) {
   const [latin, hebrew] = await Promise.all([loadFont('FrankRuhlLibre-Bold-latin.ttf', true), loadFont('FrankRuhlLibre-Bold-hebrew.ttf')]);
-  const layout = under => {
-    const rows = [[name, NAME], ...under.map(t => [t, name ? LINE : NAME * 0.75])].filter(([t]) => t).map(([t, h]) => measure({ latin, hebrew }, t, h, elohim));
-    const missing = rows.find(r => r.missing)?.missing;
-    if (missing) return { missing };
-    const ink = rows.reduce((n, r) => n + (r.y1 - r.y0) * r.h, 0), gap = GAP * Math.max(0, rows.length - 1);
-    const fit = Math.min(1, (AREA.h - gap) / ink);
-    return { rows, ink, gap, fit, small: Math.min(...rows.map(r => r.h * fit)) };
-  };
+  const row = t => measure({ latin, hebrew }, t, elohim), top = name ? row(name) : null;
   // Each detail is a text, or [text, shorter text] for when there isn't room.
-  let best = null;
+  let best = null, mostName = 0, mostRest = 0;
   for (const short of [0, 1]) {
     const rest = details.filter(Boolean).map(d => Array.isArray(d) ? d[short] : d);
     const tries = [rest.length ? [rest.join(' · ')] : [], ...rest.slice(1).map((_, i) => [rest.slice(0, i + 1).join(' · '), rest.slice(i + 1).join(' · ')])];
     for (const t of tries) {
-      if (best && (best.missing || best.small >= SMALL)) break;
-      const now = layout(t);
-      if (!best || now.missing || now.small > best.small) best = now;
+      const under = t.map(row), missing = [top, ...under].find(r => r?.missing)?.missing;
+      if (missing) return { paths: [], missing };
+      const now = { ...sizes(top, under, pick), under };
+      mostName = Math.max(mostName, now.mostName); mostRest = Math.max(mostRest, now.mostRest);
+      const enough = pick.rest == null ? SMALL : now.want - 0.05;
+      if (!best || (best.d < enough && now.d > best.d + 0.01)) best = now;
     }
   }
-  if (best.missing) return { paths: [], missing: best.missing };
-  let at = y + AREA.y + (AREA.h - best.ink * best.fit - best.gap) / 2;
-  const paths = best.rows.map(r => {
-    const h = r.h * best.fit, left = x + AREA.x + AREA.w / 2 - (r.x0 + r.x1) / 2 * h, base = at - r.y0 * h;
-    at += (r.y1 - r.y0) * h + GAP;
+  const rows = [...(top ? [[top, best.n]] : []), ...best.under.map(r => [r, best.d])];
+  let at = y + AREA.y + (AREA.h - rows.reduce((n, [r, h]) => n + r.ink * h, 0) - GAP * Math.max(0, rows.length - 1)) / 2;
+  const paths = rows.map(([r, h]) => {
+    const left = x + AREA.x + AREA.w / 2 - (r.x0 + r.x1) / 2 * h, base = at - r.y0 * h;
+    at += r.ink * h + GAP;
     return r.parts.map(p => p.font.path(p.t, h * p.k, left + p.x * h, base)).join('');
   });
-  return { paths, small: best.small };
+  const down = v => Math.floor(v * 10 + 1e-6) / 10;
+  return { paths, name: best.n, rest: best.d, small: Math.min(...rows.map(r => r[1])), most: { name: down(mostName), rest: down(mostRest) } };
 }
 
 // ---- Dates ----

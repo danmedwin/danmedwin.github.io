@@ -3,7 +3,7 @@ import { chapter, prepare, prepareOwn, excerpt, showQuote } from './text.js?v=7'
 import { model } from './model.js?v=7';
 import { STYLES, loadFont, arrange, centre, fill } from './lettering.js?v=7';
 import { QUOTES } from './quotes.js?v=7';
-import { PLATE, plateOutline, layPlate, writeDate, writeVerses } from './plate.js?v=7';
+import { PLATE, plateOutline, layPlate, writeDate, writeVerses, LEAST } from './plate.js?v=7';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
 const PAGE = {
@@ -19,9 +19,9 @@ const PLATE_GAP = 3;                                        // between the page'
 
 const $ = id => document.getElementById(id);
 const state = { mode: 'portion', own: '', ownSize: null, quote: 0, verse: null, quoteSize: null,
-  plate: { on: false, name: '', date: '', hebrew: false, portion: true, verses: false }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
+  plate: { on: false, name: '', date: '', hebrew: false, portion: true, verses: false, sizes: { name: null, rest: null } }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
-let output = null, run = 0, ownMost = 40, plate = null;
+let output = null, run = 0, ownMost = 40, plate = null, shown = null;     // shown: the first and last verse on the page
 
 // ---- Settings carried in the link, so a teacher can set the page once for the class ----
 const query = new URLSearchParams(location.search);
@@ -183,14 +183,38 @@ $('plateDate').onchange = e => { state.plate.date = e.target.value; render(); };
 $('platePortionOn').onchange = e => { state.plate.portion = e.target.checked; render(); };
 $('plateVersesOn').onchange = e => { state.plate.verses = e.target.checked; render(); };
 for (const r of document.querySelectorAll('[name=lang]')) r.onchange = () => { state.plate.hebrew = r.value === 'he'; render(); };
+for (const [k, id] of [['name', 'nameSize'], ['rest', 'restSize']]) {
+  const set = (n, end) => {
+    const lo = +$(id).min, hi = +$(id).max;
+    if (!Number.isFinite(n) || (!end && (n < lo || n > hi))) return;
+    state.plate.sizes[k] = Math.min(hi, Math.max(lo, n)); render();
+  };
+  $(id).oninput = e => set(+e.target.value);
+  $(id + 'Box').oninput = e => set(parseFloat(e.target.value));
+  $(id + 'Box').onchange = e => { set(parseFloat(e.target.value), true); };
+  $(id + 'Box').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+}
+$('plateAuto').onclick = () => { state.plate.sizes = { name: null, rest: null }; render(); };
+function showPlateSizes() {
+  for (const [k, id] of [['name', 'nameSize'], ['rest', 'restSize']]) {
+    const hi = plate?.most?.[k] || 0, now = Math.min(hi, Math.round((plate?.[k] || 0) * 10) / 10), lo = Math.min(LEAST[k], now);
+    $(id).closest('.plate-size').hidden = !hi;
+    for (const el of [$(id), $(id + 'Box')]) { el.min = lo; el.max = hi; }
+    $(id).value = now;
+    if (document.activeElement !== $(id + 'Box')) $(id + 'Box').value = now;
+    $(id).style.setProperty('--at', `${hi > lo ? (now - lo) / (hi - lo) * 100 : 100}%`);
+  }
+  $('plateAuto').hidden = Object.values(state.plate.sizes).every(v => v === null);
+  $('plateOnly').hidden = !plate?.paths.length;
+}
 const platePlace = () => ({ x: page.border + (page.cutW - PLATE.w) / 2, y: page.border + page.cutH + PLATE_GAP });
 // verses: the first and last verse on the page, or null for a name or letter
-async function makePlate(verses) {
+async function makePlate(verses, { x, y } = platePlace()) {
   const p = state.plate;
   if (!p.on) return null;
-  const [english, hebrew, book] = PORTIONS[state.portion], { x, y } = platePlace();
+  const [english, hebrew, book] = PORTIONS[state.portion];
   const details = [p.portion && (p.hebrew ? `פרשת ${hebrew}` : `Parashat ${english}`), p.verses && verses && writeVerses(book, ...verses, p.hebrew), writeDate(p.date, p.hebrew)];
-  return { ...await layPlate({ name: p.name.trim(), details }, state.elohim, x, y), outline: plateOutline(x, y), x, y };
+  return { ...await layPlate({ name: p.name.trim(), details }, state.elohim, x, y, p.sizes), outline: plateOutline(x, y), x, y };
 }
 
 function setPortion(i) { state.portion = i; $('portion').value = $('platePortion').value = i; fillStart(); render(); }
@@ -296,9 +320,10 @@ async function setPlate(mine, verses) {
   let board;
   try { board = await makePlate(verses); } catch (err) { console.error(err); board = { ...platePlace(), paths: [], outline: plateOutline(platePlace().x, platePlace().y), failed: true }; }
   if (mine !== run) return false;
-  plate = board;
+  plate = board; shown = verses;
   $('plateNote').textContent = !plate ? '' : plate.failed ? 'The nameplate lettering did not load. Check the internet connection.' : plate.missing ? `The nameplate can't burn “${plate.missing}”. Take it out of the name.`
     : !plate.paths.length ? 'Add a name, or something else to show.' : 'It is cut next to your page, in the same file.';
+  showPlateSizes();
   return true;
 }
 
@@ -424,14 +449,24 @@ async function renderOwn(mine, area) {
 }
 $('retry').onclick = render;
 
-$('download').onclick = () => {
-  if (!output) return;
-  const url = URL.createObjectURL(new Blob([svgFile()], { type: 'image/svg+xml' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: output.name });
+function save(svg, name) {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   $('next').hidden = false;
-  $('fileName').textContent = output.name;
+  $('fileName').textContent = name;
+}
+$('download').onclick = () => { if (output) save(svgFile(), output.name); };
+$('plateOnly').onclick = async () => {
+  const m = page.border, w = +(PLATE.w + 2 * m).toFixed(3), h = +(PLATE.h + 2 * m).toFixed(3), alone = await makePlate(shown, { x: m, y: m });
+  save(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
+<g id="engrave-text" fill="#000000" stroke="none">
+${alone.paths.map(d => `<path d="${d}"/>`).join('\n')}
+</g>
+<path id="nameplate-cut" d="${alone.outline}" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+</svg>
+`, 'torah-cut_nameplate.svg');
 };
 
 // ---- The two halves of the site: burning the page and building the Torah. The 3D part loads only when it's opened. ----

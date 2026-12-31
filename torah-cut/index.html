@@ -96,12 +96,16 @@
           <label class="check" data-for="portion quote"><input type="checkbox" id="plateVersesOn"> Verses</label>
         </div></div>
         <select id="platePortion" aria-label="Portion on the nameplate" data-for="own"></select>
+        <div class="plate-size"><label class="sub" for="nameSize">Name size</label><div class="size"><input type="range" id="nameSize" step="0.1"><span class="num"><input type="number" id="nameSizeBox" step="0.1" inputmode="decimal" aria-label="Name size in millimeters"> mm</span></div></div>
+        <div class="plate-size"><label class="sub" for="restSize">Size of the text under it</label><div class="size"><input type="range" id="restSize" step="0.1"><span class="num"><input type="number" id="restSizeBox" step="0.1" inputmode="decimal" aria-label="Size of the text under the name, in millimeters"> mm</span></div></div>
+        <button type="button" id="plateAuto" class="link" hidden>Go back to automatic sizes</button>
         <p id="plateNote" class="fine" role="status"></p>
       </div>
     </fieldset>
 
     <div class="step go">
       <button id="download" class="primary" type="button" disabled>Download SVG</button>
+      <button id="plateOnly" class="quiet only" type="button" hidden>Download just the nameplate</button>
       <div id="next" hidden>
         <p>Saved as <b id="fileName"></b>. In your laser cutter’s app:</p>
         <ol>

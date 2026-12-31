@@ -67,6 +67,8 @@ textarea { width: 100%; font: 1.75rem/1.55 Taamey, serif; color: inherit; backgr
 .two .sub { margin-bottom: .3rem; }
 input[type=text], input[type=date] { width: 100%; font: 600 1.0625rem Assistant, sans-serif; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; height: 2.75rem; padding: 0 .7rem; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: .3rem; }
+.plate-size .size { margin-top: -.2rem; }
+.only { width: 100%; margin-top: .6rem; }
 .include > div { display: flex; gap: 1.4rem; }
 .include .sub { margin-bottom: 0; }
 .link { justify-self: start; padding: .2rem 0; font: 600 .9375rem Assistant, sans-serif; color: var(--blue); background: none; border: 0; text-decoration: underline; cursor: pointer; }
