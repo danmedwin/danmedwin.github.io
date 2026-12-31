@@ -37,7 +37,7 @@ select { width: 100%; }
 .aliyot button[aria-pressed=true] { background: var(--blue); color: #fff; }
 
 [hidden] { display: none !important; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #8a98a3; border-radius: 4px; overflow: hidden; background: var(--field); }
+.modes { display: grid; grid-auto-flow: column; grid-auto-columns: auto; border: 1px solid #8a98a3; border-radius: 4px; overflow: hidden; background: var(--field); }
 .modes label { position: relative; display: grid; place-items: center; height: 2.75rem; font-weight: 600; cursor: pointer; }
 .modes label + label { border-left: 1px solid #8a98a3; }
 .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -50,6 +50,25 @@ textarea { width: 100%; font: 1.75rem/1.55 Taamey, serif; color: inherit; backgr
 .keys button:hover { background: var(--blue-wash); }
 .keys .wide { grid-column: span 3; font: 600 .9375rem Assistant, sans-serif; }
 .keys.vowels { grid-template-columns: repeat(7, 1fr); }
+.quotes { border-top: 1px solid var(--line); }
+.quotes > label { position: relative; display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; padding: .7rem .75rem .75rem; border: 1px solid transparent; border-bottom-color: var(--line); cursor: pointer; }
+.quotes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.quotes .he { grid-column: 1 / -1; font: 1.5rem/1.35 Taamey, serif; text-align: right; }
+.quotes .meaning { grid-column: 1 / -1; font-weight: 600; line-height: 1.3; }
+.quotes .sound, .quotes .at { font-size: .875rem; color: var(--soft); }
+.quotes .at { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quotes > label:hover { background: var(--blue-wash); }
+.quotes > label:has(input:checked) { background: var(--field); border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); border-radius: 4px; }
+.quotes > label:has(input:focus-visible) { outline: 3px solid #e0912f; outline-offset: 2px; }
+.quotes .any { align-items: center; }
+.quotes .any select { position: relative; width: 7.5rem; }
+.plate { display: grid; gap: .5rem; padding-top: .4rem; }
+.plate .sub { margin: 0 0 .1rem; }
+.two .sub { margin-bottom: .3rem; }
+input[type=text], input[type=date] { width: 100%; font: 600 1.0625rem Assistant, sans-serif; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; height: 2.75rem; padding: 0 .7rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin-top: .3rem; }
+.link { justify-self: start; padding: .2rem 0; font: 600 .9375rem Assistant, sans-serif; color: var(--blue); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.plate .keys { margin: 0; }
 [data-mode=own] .styles { grid-template-columns: 1fr 1fr; }
 
 .teacher .quiet { margin: 0 .3rem .5rem 0; }

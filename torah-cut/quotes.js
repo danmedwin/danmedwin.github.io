@@ -1,7 +1,7 @@
 // Famous lines from each portion, for the "One quote" page. Edit freely: one line each, as
 //   chapter:verse | the Hebrew words, letters only, as the scroll spells them | how it sounds | what it means
 // The page burns the words from Sefaria's text of that verse, so the letters here only say which words to use.
-// They must match the verse exactly (tools/check-quotes.js finds any that don't). A * marks a name of God that is
+// They must match the verse exactly (all were checked against Sefaria on Dec 31, 2026). A * marks a name of God that is
 // also an ordinary word or needs its own respectful spelling. Translations are our own, and gender neutral for God.
 const LIST = `
 Bereshit
@@ -189,7 +189,7 @@ Pinchas
 Matot
 30:3 | לא יחל דברו ככל היצא מפיו יעשה | Lo yacheil d'varo, k'chol hayotzei mipiv yaaseh | They must not break their word. They must do all that they said
 32:6 | האחיכם יבאו למלחמה ואתם תשבו פה | Ha-acheichem yavo-u lamilchamah v'atem teish'vu foh | Will your family go to war while you sit here?
-32:22 | והייתם נקים מיהוה ומישראל | Vih'yitem n'kiyim mei-Adonai umiYisrael | You will be clear before Adonai and before Israel
+32:22 | והייתם נקיים מיהוה ומישראל | Vih'yitem n'kiyim mei-Adonai umiYisrael | You will be clear before Adonai and before Israel
 Masei
 33:1 | אלה מסעי בני ישראל | Eileh masei v'nei Yisrael | These are the journeys of the people of Israel
 35:34 | כי אני יהוה שכן בתוך בני ישראל | Ki ani Adonai shochein b'toch b'nei Yisrael | I, Adonai, dwell among the people of Israel

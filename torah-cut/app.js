@@ -1,7 +1,9 @@
 import { BOOKS, PORTIONS } from './portions.js';
-import { chapter, prepare, prepareOwn } from './text.js';
-import { model } from './model.js?v=5';
-import { STYLES, loadFont, arrange, centre } from './lettering.js';
+import { chapter, prepare, prepareOwn, excerpt, showQuote } from './text.js?v=7';
+import { model } from './model.js?v=7';
+import { STYLES, loadFont, arrange, centre, fill } from './lettering.js?v=7';
+import { QUOTES } from './quotes.js?v=7';
+import { PLATE, plateOutline, layPlate, writeDate } from './plate.js?v=7';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
 const PAGE = {
@@ -12,12 +14,14 @@ const PAGE = {
 };
 const TEXT_MAX = { textW: 67, textH: 68 }, TEXT_MIN = 10;   // the page itself is fixed: its size sets every other part's size
 const SIZE = { min: 2, max: 4, step: 0.1, start: 3 };      // portion text; 2 mm was the smallest that read well in Dan's burn test
-const OWN_MIN = 4;                                          // smallest letters for a name
+const OWN_MIN = 4;                                          // smallest letters for a name or a quote, if there is room
+const PLATE_GAP = 3;                                        // between the page's cut line and the nameplate's
 
 const $ = id => document.getElementById(id);
-const state = { mode: 'portion', own: '', ownSize: null, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
+const state = { mode: 'portion', own: '', ownSize: null, quote: 0, verse: null, quoteSize: null,
+  plate: { on: false, name: '', date: '', hebrew: false, portion: true }, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
-let output = null, run = 0, ownMost = 40;
+let output = null, run = 0, ownMost = 40, plate = null;
 
 // ---- Settings carried in the link, so a teacher can set the page once for the class ----
 const query = new URLSearchParams(location.search);
@@ -29,6 +33,8 @@ if (query.get('verses') === 'full') state.whole = true;
 if (STYLES[query.get('style')]) state.style = query.get('style');
 state.size = num('size', SIZE.min, SIZE.max) ?? state.size;
 if (query.get('page') === 'name') state.mode = 'own';
+if (query.get('page') === 'quote') state.mode = 'quote';
+if (query.get('plate') === 'yes') state.plate.on = true;
 if (state.mode === 'own' && state.style === 'trope') state.style = 'vowels';
 const wanted = PORTIONS.findIndex(p => slug(p[0]) === query.get('portion'));
 if (wanted >= 0) state.portion = wanted;
@@ -58,6 +64,7 @@ for (const b of books) {
   g.label = b;
   PORTIONS.forEach((p, i) => { if (p[2] === b) g.append(new Option(`${p[0]}  ·  ${p[1]}`, i)); });
   $('portion').append(g);
+  $('platePortion').append(g.cloneNode(true));
 }
 function fillStart() {
   const list = portionVerses(state.portion), marks = aliyot(state.portion).map(String);
@@ -71,6 +78,30 @@ function fillStart() {
     return b;
   }));
   syncStart();
+  fillQuotes();
+}
+
+// ---- One quote ----
+function fillQuotes() {
+  state.quote = 0; state.quoteSize = null;
+  const list = portionVerses(state.portion);
+  state.verse = list[0];
+  const span = (cls, text, more = {}) => Object.assign(document.createElement('span'), { className: cls, textContent: text, ...more });
+  const row = (i, ...kids) => {
+    const label = document.createElement('label'), pick = Object.assign(document.createElement('input'), { type: 'radio', name: 'quote', value: i, checked: i === state.quote });
+    pick.onchange = () => { state.quote = i; state.quoteSize = null; render(); };
+    label.append(pick, ...kids);
+    return label;
+  };
+  const rows = QUOTES[PORTIONS[state.portion][0]].map((q, i) => row(i, span('he', showQuote(q.hebrew, state.elohim), { lang: 'he', dir: 'rtl' }),
+    span('meaning', q.meaning), span('sound', q.sound), span('at', q.at.join(':'))));
+  const any = document.createElement('select');
+  any.append(...list.map(v => new Option(v.join(':'), v.join(':'))));
+  any.setAttribute('aria-label', 'Verse');
+  const last = row(-1, span('meaning', 'Another verse', { style: 'grid-column: auto' }), any);
+  last.className = 'any';
+  any.onchange = () => { state.verse = pair(any.value); last.querySelector('input').checked = true; state.quote = -1; state.quoteSize = null; render(); };
+  $('quotes').replaceChildren(...rows, last);
 }
 function syncStart() {
   const at = state.start.join(':');
@@ -78,11 +109,11 @@ function syncStart() {
   for (const b of $('aliyot').children) b.setAttribute('aria-pressed', b.dataset.at === at);
 }
 // The slider serves both pages: 2 to 4 mm for a portion, or up to whatever fits for a name or letter.
-const limits = () => state.mode === 'own' ? [Math.min(OWN_MIN, ownMost), ownMost] : [SIZE.min, SIZE.max];
+const limits = () => state.mode !== 'portion' ? [Math.min(OWN_MIN, ownMost), ownMost] : [SIZE.min, SIZE.max];
 function setSize(n) {
   if (!Number.isFinite(n)) return;
   const [lo, hi] = limits(), size = Math.round(Math.min(hi, Math.max(lo, n)) * 10) / 10;
-  if (state.mode === 'own') state.ownSize = size; else state.size = size;
+  if (state.mode === 'own') state.ownSize = size; else if (state.mode === 'quote') state.quoteSize = size; else state.size = size;
   showSize(size);
 }
 function showSize(size) {
@@ -97,10 +128,10 @@ function showSize(size) {
 function showMode() {
   const own = state.mode === 'own';
   document.body.dataset.mode = state.mode;
-  for (const el of document.querySelectorAll('[data-for]')) el.hidden = el.dataset.for !== state.mode;
+  for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(state.mode);
   $('vowelKeys').hidden = state.style === 'torah';
   $('vowelsLabel').textContent = own ? 'With vowels' : 'Vowels';
-  if (!own) showSize(state.size);
+  if (state.mode === 'portion') showSize(state.size);
 }
 for (const r of document.querySelectorAll('[name=mode]')) {
   r.checked = r.value === state.mode;
@@ -115,32 +146,58 @@ function pickStyle(style) {
   for (const r of document.querySelectorAll('[name=style]')) r.checked = r.value === style;
 }
 $('own').oninput = e => { state.own = e.target.value; render(); };
-function type(text) {
-  const box = $('own'), at = box.selectionStart, end = box.selectionEnd;
+function type(text, box) {
+  const at = box.selectionStart, end = box.selectionEnd;
   if (text === null) box.setRangeText('', at === end ? Math.max(0, at - 1) : at, end, 'end');
   else if (box.value.length - (end - at) < box.maxLength) box.setRangeText(text, at, end, 'end');
   box.dispatchEvent(new Event('input'));
 }
-function key(label, name, text, cls = '') {
+function key(label, name, text, cls = '', box = 'own') {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label; b.className = cls;
   b.setAttribute('aria-label', name);
   b.onpointerdown = e => e.preventDefault();       // keeps the cursor in the text box
-  b.onclick = () => type(text);
+  b.onclick = () => type(text, $(box));
   return b;
 }
-$('letterKeys').append(...[...'אבגדהוזחטיכךלמםנןסעפףצץקרשת'].map(c => key(c, c, c)),
+const ALEPHBET = [...'אבגדהוזחטיכךלמםנןסעפףצץקרשת'];
+$('letterKeys').append(...ALEPHBET.map(c => key(c, c, c)),
   key('Space', 'Space', ' ', 'wide'), key('New line', 'New line', '\n', 'wide'), key('Delete', 'Delete', null, 'wide'));
 $('vowelKeys').append(...[['\u05b8', 'Kamatz'], ['\u05b7', 'Patach'], ['\u05b6', 'Segol'], ['\u05b5', 'Tzere'], ['\u05b4', 'Chirik'], ['\u05b9', 'Cholam'],
   ['\u05bb', 'Kubutz'], ['\u05b0', 'Shva'], ['\u05bc', 'Dagesh'], ['\u05b2', 'Chataf patach'], ['\u05b1', 'Chataf segol'], ['\u05b3', 'Chataf kamatz'],
   ['\u05c1', 'Shin dot', 'ש'], ['\u05c2', 'Sin dot', 'ש']].map(([m, name, on = 'ב']) => key(on + m, name, m)));
 
-$('portion').value = state.portion;
-$('portion').onchange = e => { state.portion = +e.target.value; fillStart(); render(); };
+// ---- The nameplate ----
+$('plateKeys').append(...ALEPHBET.map(c => key(c, c, c, '', 'plateName')),
+  key('Space', 'Space', ' ', 'wide', 'plateName'), key('Delete', 'Delete', null, 'wide', 'plateName'));
+$('plateKeysOn').onclick = () => {
+  const show = $('plateKeys').hidden;
+  $('plateKeys').hidden = !show;
+  $('plateKeysOn').textContent = show ? 'Hide Hebrew letters' : 'Show Hebrew letters';
+  $('plateKeysOn').setAttribute('aria-expanded', show);
+};
+$('plateOn').checked = state.plate.on; $('plate').hidden = !state.plate.on;
+$('plateOn').onchange = e => { state.plate.on = e.target.checked; $('plate').hidden = !state.plate.on; render(); };
+$('plateName').oninput = e => { state.plate.name = e.target.value; render(); };
+$('plateDate').onchange = e => { state.plate.date = e.target.value; render(); };
+$('platePortionOn').onchange = e => { state.plate.portion = e.target.checked; render(); };
+for (const r of document.querySelectorAll('[name=lang]')) r.onchange = () => { state.plate.hebrew = r.value === 'he'; render(); };
+const platePlace = () => ({ x: page.border + (page.cutW - PLATE.w) / 2, y: page.border + page.cutH + PLATE_GAP });
+async function makePlate() {
+  const p = state.plate;
+  if (!p.on) return null;
+  const [english, hebrew] = PORTIONS[state.portion], { x, y } = platePlace();
+  const details = [p.portion && (p.hebrew ? `פרשת ${hebrew}` : `Parashat ${english}`), writeDate(p.date, p.hebrew)];
+  return { ...await layPlate({ name: p.name.trim(), details }, state.elohim, x, y), outline: plateOutline(x, y), x, y };
+}
+
+function setPortion(i) { state.portion = i; $('portion').value = $('platePortion').value = i; fillStart(); render(); }
+$('portion').value = $('platePortion').value = state.portion;
+$('portion').onchange = $('platePortion').onchange = e => setPortion(+e.target.value);
 $('start').onchange = e => { state.start = pair(e.target.value); syncStart(); render(); };
 for (const r of document.querySelectorAll('[name=style]')) {
   r.checked = r.value === state.style;
-  r.onchange = () => { state.style = r.value; showMode(); render(); };
+  r.onchange = () => { state.style = r.value; state.quoteSize = null; showMode(); render(); };
 }
 $('sizeRange').oninput = e => { setSize(+e.target.value); render(); };
 $('sizeNumber').oninput = e => { const n = parseFloat(e.target.value); const [lo, hi] = limits(); if (n >= lo && n <= hi) { setSize(n); render(); } };
@@ -173,13 +230,14 @@ $('reset').onclick = () => {
 $('whole').checked = state.whole;
 $('whole').onchange = e => { state.whole = e.target.checked; render(); };
 $('elohim').checked = state.elohim;
-$('elohim').onchange = e => { state.elohim = e.target.checked; render(); };
+$('elohim').onchange = e => { state.elohim = e.target.checked; fillQuotes(); render(); };
 $('copyLink').onclick = async () => {
   const q = new URLSearchParams();
   for (const [k, p] of [['textW', 'tw'], ['textH', 'th']]) if (page[k] !== PAGE[k]) q.set(p, page[k]);
   if (!state.elohim) q.set('names', 'elohim');
   if (state.whole) q.set('verses', 'full');
-  if (state.mode === 'own') q.set('page', 'name'); else q.set('size', state.size);
+  if (state.mode === 'own') q.set('page', 'name'); else if (state.mode === 'quote') q.set('page', 'quote'); else q.set('size', state.size);
+  if (state.plate.on) q.set('plate', 'yes');
   q.set('style', state.style);
   const link = `${location.origin}${location.pathname}?${q}`;
   try { await navigator.clipboard.writeText(link); $('linkNote').textContent = 'Copied. Students who open it start with these settings.'; }
@@ -187,15 +245,16 @@ $('copyLink').onclick = async () => {
 };
 
 // ---- Drawing ----
-const file = () => ({ w: +(page.cutW + 2 * page.border).toFixed(3), h: +(page.cutH + 2 * page.border).toFixed(3) });
+const sheet = () => ({ w: +(page.cutW + 2 * page.border).toFixed(3), h: +(page.cutH + 2 * page.border).toFixed(3) });     // the page alone
+const file = () => { const { w, h } = sheet(); return { w, h: plate ? +(h + PLATE_GAP + PLATE.h).toFixed(3) : h }; };
 
 function svgFile() {
   const { w, h } = file(), b = page.border;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
 <g id="engrave-text" fill="#000000" stroke="none">
-${output.paths.map(d => `<path d="${d}"/>`).join('\n')}
+${[...output.paths, ...(plate?.paths || [])].map(d => `<path d="${d}"/>`).join('\n')}
 </g>
-<path id="outline-cut-last" d="M${b} ${b}H${+(b + page.cutW).toFixed(3)}V${+(b + page.cutH).toFixed(3)}H${b}Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>
+${plate ? `<path id="nameplate-cut" d="${plate.outline}" fill="none" stroke="#ff0000" stroke-width="0.1"/>\n` : ''}<path id="outline-cut-last" d="M${b} ${b}H${+(b + page.cutW).toFixed(3)}V${+(b + page.cutH).toFixed(3)}H${b}Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>
 </svg>
 `;
 }
@@ -215,12 +274,15 @@ function draw(paths) {
 <rect class="wood" ${wood}/><rect ${wood} filter="url(#grain)" opacity=".5"/>${hidden}
 <g class="burn">${paths.map(d => `<path d="${d}"/>`).join('')}</g>${inModel ? '' : `<rect class="cut" ${wood}/>`}`;
   let view = { x: 0, y: 0, w, h };
-  if (inModel) ({ svg, view } = model(page, svg));
+  const board = plate && `<path class="wood" d="${plate.outline}"/><clipPath id="plateEdge"><path d="${plate.outline}"/></clipPath><path d="${plate.outline}" filter="url(#grain)" clip-path="url(#plateEdge)" opacity=".5"/>
+<g class="burn">${plate.paths.map(d => `<path d="${d}"/>`).join('')}</g>`;
+  if (inModel) ({ svg, view } = model(page, svg, plate && { w: PLATE.w, tab: PLATE.tab, inner: `<g transform="translate(${-plate.x} ${-plate.y})">${board}</g>` }));
+  else if (plate) svg += `${board}<path class="cut" d="${plate.outline}"/>`;
   const el = $('preview');
   el.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(n => +n.toFixed(2)).join(' '));
   el.style.setProperty('--w', view.w.toFixed(2)); el.style.setProperty('--h', view.h.toFixed(2));
   el.innerHTML = svg;
-  guide?.then(g => g.page({ paths, w, h })).catch(() => {});
+  guide?.then(g => g.page({ paths, ...sheet() })).catch(() => {});
 }
 
 function say(main, detail = '', kind = '') {
@@ -234,7 +296,14 @@ async function render() {
   $('next').hidden = true;
   document.body.classList.add('busy');
   const area = { x: page.border + (page.cutW - page.textW) / 2, y: page.border + (page.cutH - page.textH) / 2, w: page.textW, h: page.textH };
+  let board;
+  try { board = await makePlate(); } catch (err) { console.error(err); board = { ...platePlace(), paths: [], outline: plateOutline(platePlace().x, platePlace().y), failed: true }; }
+  if (mine !== run) return;
+  plate = board;
+  $('plateNote').textContent = !plate ? '' : plate.failed ? 'The nameplate lettering did not load. Check the internet connection.' : plate.missing ? `The nameplate can't burn “${plate.missing}”. Take it out of the name.`
+    : !plate.paths.length ? 'Add a name, a date or the portion.' : 'It is cut next to your page, in the same file.';
   if (state.mode === 'own') return renderOwn(mine, area);
+  if (state.mode === 'quote') return renderQuote(mine, area);
   const [name, , book] = PORTIONS[state.portion];
   const list = portionVerses(state.portion);
   const from = list.findIndex(([c, v]) => c === state.start[0] && v === state.start[1]);
@@ -273,7 +342,41 @@ async function render() {
     say(`Fits ${range}`, detail, kind);
     $('preview').setAttribute('aria-label', `Preview of the mini Torah page with ${range}`);
     output = { ...result, name: `torah-cut_${slug(name)}_${a.join('-')}_${state.style}_${state.size}mm.svg` };
-    $('download').disabled = false;
+    allowDownload();
+  } catch (err) {
+    if (mine !== run) return;
+    console.error(err);
+    draw([]);
+    document.body.classList.remove('busy');
+    say('The Torah text did not load.', 'Check the internet connection, then try again.', 'error');
+  }
+}
+
+// Everything on the nameplate has to be burnable too.
+function allowDownload() {
+  if (plate) output.name = output.name.replace(/\.svg$/, '_nameplate.svg');
+  $('download').disabled = !!plate && !plate.paths.length;
+}
+
+async function renderQuote(mine, area) {
+  const [name, , book] = PORTIONS[state.portion], quote = QUOTES[name][state.quote], [c, v] = quote ? quote.at : state.verse;
+  try {
+    const [font, text] = await Promise.all([loadFont(STYLES[state.style].file), chapter(book, c)]);
+    if (mine !== run) return;
+    let words = prepare(text[v - 1], state.style, state.elohim);
+    if (quote) words = excerpt(words, quote.hebrew, state.elohim);
+    if (!words) throw new Error(`Quote not found in ${book} ${c}:${v}`);
+    const result = fill(font, state.style, words, state.quoteSize, area);
+    ownMost = result.most;
+    showSize(result.size);
+    draw(result.paths);
+    document.body.classList.remove('busy');
+    const small = result.size < SIZE.min;
+    say(`${book} ${c}:${v}`, small ? 'This verse is too long to read well on the wood. Choose a shorter one.' : `Letters ${result.size} mm tall, on ${result.lines} ${result.lines === 1 ? 'line' : 'lines'}.`, small ? 'warn' : '');
+    $('preview').setAttribute('aria-label', `Preview of the mini Torah page with a quote from ${book} ${c}:${v}`);
+    if (small) return;
+    output = { paths: result.paths, name: `torah-cut_${slug(name)}_quote_${c}-${v}_${state.style}_${result.size}mm.svg` };
+    allowDownload();
   } catch (err) {
     if (mine !== run) return;
     console.error(err);
@@ -302,7 +405,7 @@ async function renderOwn(mine, area) {
     say('Centered on the page', `${count}, letters ${result.size} mm tall.${dropped ? ' Anything that is not Hebrew was left out.' : ''}`);
     $('preview').setAttribute('aria-label', `Preview of the mini Torah page with ${lines.join(', ')}`);
     output = { paths: result.paths, name: `torah-cut_${lines.join('').length === 1 ? 'letter' : 'name'}_${state.style}_${result.size}mm.svg` };
-    $('download').disabled = false;
+    allowDownload();
   } catch (err) {
     if (mine !== run) return;
     console.error(err);
@@ -335,7 +438,7 @@ async function showHalf() {
   if (build) {
     guide ??= import('./build/build.js?v=6');
     guide.catch(() => { guide = null; $('stageNote').hidden = false; $('stageNote').textContent = 'The animation did not load. The written steps still work.'; });
-    (await guide).open({ paths: drawn, w: file().w, h: file().h });
+    (await guide).open({ paths: drawn, ...sheet() });
   } else (await guide)?.close();
 }
 addEventListener('hashchange', showHalf);

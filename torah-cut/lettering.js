@@ -88,8 +88,8 @@ export class Lettering {
 }
 
 // Centres a few lines of the student's own text in the area. The size is limited to what fits.
-export function centre(font, style, lines, h, area) {
-  const pitch = style === 'torah' ? 1.75 : 1.95;
+export function centre(font, style, lines, h, area, room = 0.8) {
+  const pitch = { torah: 1.75, vowels: 1.95, trope: 2.12 }[style];
   // Measure the ink at letter height 1. Everything scales from there.
   const inked = lines.map((text, i) => {
     const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
@@ -104,13 +104,37 @@ export function centre(font, style, lines, h, area) {
   const top = Math.min(...inked.map(b => b.y0)), bottom = Math.max(...inked.map(b => b.y1));
   const width = Math.max(...inked.map(b => b.x1 - b.x0));
   const most = Math.floor(Math.min(area.w / width, area.h / (bottom - top)) * 10) / 10;
-  const size = Math.min(most, h ?? Math.round(most * 8) / 10);      // to start with, leave some room round it
+  const size = Math.min(most, h ?? Math.round(most * room * 10) / 10);      // to start with, leave some room round it
   const base = area.y + area.h / 2 - (top + bottom) / 2 * size;
   const paths = lines.map((text, i) => {
     const left = area.x + area.w / 2 - (inked[i].x0 + inked[i].x1) / 2 * size;
     return font.path(text, size, left, base + i * pitch * size);
   });
   return { paths, size, most };
+}
+
+// Breaks a quote into the lines that let its letters be largest, and centres them. words: from prepare() or excerpt().
+export function fill(font, style, words, h, area) {
+  const width = (i, j) => words.slice(i, j).reduce((n, u, k) => n + font.word(u.t).w + (k && !u.join ? font.space : 0), 0);
+  const line = (i, j) => words.slice(i, j).map((u, k) => (k && !u.join ? ' ' : '') + u.t).join('');
+  const spots = [...words.keys()].filter(i => i && !words[i].join).concat(words.length);       // a line never breaks at a maqaf
+  // cost[j]: the narrowest widest line when the words up to j take n lines
+  let rows = new Map([[0, { cost: 0, cuts: [0] }]]), best = null;
+  for (let n = 1; n <= Math.min(spots.length, 24); n++) {
+    const next = new Map();
+    for (const j of spots) for (const [i, r] of rows) {
+      if (i >= j) continue;
+      const cost = Math.max(r.cost, width(i, j));
+      if (!next.has(j) || cost < next.get(j).cost) next.set(j, { cost, cuts: [...r.cuts, j] });
+    }
+    rows = next;
+    const cuts = rows.get(words.length)?.cuts;
+    if (!cuts) continue;
+    const lines = cuts.slice(1).map((c, k) => line(cuts[k], c)), result = centre(font, style, lines, h, area, 1);
+    if (!best || result.most > best.most) best = { ...result, lines: n };
+    else if (result.most < best.most * 0.7) break;
+  }
+  return best;
 }
 
 // Breaks verses into lines. verses: one list of words per verse, from prepare() in text.js.

@@ -81,6 +81,21 @@ export function prepareOwn(typed, style, elohim = true) {
   return { lines, dropped: hebrew.length !== plain.length };
 }
 
+// Finds a quote's words (from quotes.js) in a prepared verse. Returns null if the verse doesn't have them.
+export function excerpt(units, hebrew, elohim = true) {
+  const want = hebrew.split(' '), bare = want.map(letters);
+  const at = units.findIndex((_, i) => bare.every((w, j) => units[i + j]?.k === w));
+  if (at < 0) return null;
+  return bare.map((_, j) => {
+    const u = units[at + j];
+    return { ...u, join: j > 0 && u.join, t: want[j][0] === '*' ? guardStarred(u.t, elohim) : u.t };
+  });
+}
+// The two names of God that can't be told from ordinary words by their spelling alone.
+const guardStarred = (t, elohim) => !elohim ? t : letters(t) === 'אל' ? t.replace('א', 'ק') : t.replace('ה', 'ק');
+// A quote as it is shown in the list.
+export const showQuote = (hebrew, elohim = true) => hebrew.split(' ').map(w => w[0] === '*' ? guardStarred(w.slice(1), elohim) : guardName(w, elohim)).join(' ');
+
 // Returns the words of one verse as { t: text, join, gap }. join is true after a maqaf, where there is no space.
 // gap is 'open' or 'closed' where a Torah scroll has a paragraph break after the word.
 export function prepare(raw, style, elohim = true) {
@@ -101,10 +116,11 @@ export function prepare(raw, style, elohim = true) {
     const parts = chunk.split(/(?<=\u05be)/);
     parts.forEach((p, i) => {
       const maqaf = p.endsWith('\u05be');
+      const k = letters(p);
       let w = guardName(maqaf ? p.slice(0, -1) : p, elohim);
       if (style === 'torah') w = w.replace(MARKS, '');
       if (style === 'vowels') w = w.replace(TROPE, '');
-      if (w) units.push({ t: maqaf ? w + '\u05be' : w, join: i > 0 });
+      if (w) units.push({ t: maqaf ? w + '\u05be' : w, join: i > 0, k });
     });
   }
   return units;
