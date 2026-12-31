@@ -5,12 +5,12 @@ import { STYLES, loadFont, arrange, centre } from './lettering.js';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
 const PAGE = {
-  cutW: 63.8, cutH: 70.1,   // red line as drawn, 0.2 mm per side allowed for the laser's cut
+  cutW: 70.4, cutH: 70.4,   // red line as drawn, 0.2 mm per side allowed for the laser's cut
   textW: 48,  textH: 60,    // every letter stays inside this, centred. Teachers can change it, up to TEXT_MAX.
-  visibleW: 61,             // the rolls hide the rest
+  visibleW: 67.6,           // the rolls hide the rest
   border: 1.5,              // blank edge around the cut line in the file
 };
-const TEXT_MAX = { textW: 61, textH: 68 }, TEXT_MIN = 10;   // the page itself is fixed: its size sets every other part's size
+const TEXT_MAX = { textW: 67, textH: 68 }, TEXT_MIN = 10;   // the page itself is fixed: its size sets every other part's size
 const SIZE = { min: 2, max: 4, step: 0.1, start: 3 };      // portion text; 2 mm was the smallest that read well in Dan's burn test
 const OWN_MIN = 4;                                          // smallest letters for a name
 

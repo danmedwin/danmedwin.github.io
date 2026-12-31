@@ -1,7 +1,7 @@
 // Draws the finished mini Torah on its easel, seen square to the page, with the student's page in place.
 // Sizes are the real parts, in millimetres, from the mini Torah's design files (make_torah.py).
 // y points up from the end of the foot, as it does there; Y() flips it for the drawing.
-const WOOD = 3.05, ROLL = 12, WHEEL = 19;
+const WOOD = 3.05, ROLL = 11.2, WHEEL = 19;
 const FOOT = 18, KNOB = 18, THIN = 17.7;      // handle below the bottom wheel and above the top wheel
 const TUCK = 1.4, GAP = 0.1;                  // page hidden behind each roll, page shorter than the roll
 // Slits in the rolls: pattern C from make_slit_test.py, which won Dan's wood test. 28 columns run round each roll,
