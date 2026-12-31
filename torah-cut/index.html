@@ -6,36 +6,20 @@
 <title>Torah Cut</title>
 <meta name="description" content="Choose your Torah portion, or type a Hebrew name or letter, and make a file to burn it on wood for your mini Torah.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='5' width='18' height='22' fill='%23e6c999'/%3E%3Cpath d='M4 3h5v26H4zM23 3h5v26h-5z' fill='%23264a9b'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-view="torah">
-<main>
+<nav class="top" aria-label="Torah Cut">
+  <a href="#burn" aria-current="page">Burn your page</a><a href="#build">Build your Torah</a>
+</nav>
+<main id="burn">
   <section class="panel" aria-label="Make your page">
     <header>
       <h1>Torah Cut</h1>
-      <p>Burn your portion, your name or one letter onto the wood page of your mini Torah, then add your name to its stand.</p>
+      <p>Burn your portion, your name or one letter onto the wood page of your mini Torah.</p>
     </header>
 
     <fieldset class="step">
-      <legend class="h">Which piece are you writing on?</legend>
-      <div class="modes">
-        <label><input type="radio" name="part" value="page" checked><span>Torah page</span></label>
-        <label><input type="radio" name="part" value="shelf"><span>Shelf of the stand</span></label>
-      </div>
-    </fieldset>
-
-    <div class="step lines" data-in="shelf">
-      <label class="h" for="shelfName">Your name</label>
-      <input type="text" id="shelfName" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
-      <label class="h" for="shelfPortion">Portion</label>
-      <input type="text" id="shelfPortion" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
-      <label class="h" for="shelfVerses">Verses</label>
-      <input type="text" id="shelfVerses" dir="auto" maxlength="60" autocomplete="off" spellcheck="false">
-      <p class="fine">Portion and verses come from your Torah page. You can change them. English and Hebrew both work.</p>
-      <details id="shelfKeys"><summary>Hebrew letters</summary></details>
-    </div>
-
-    <fieldset class="step" data-in="page">
       <legend class="h">What goes on the page?</legend>
       <div class="modes">
         <label><input type="radio" name="mode" value="portion"><span>Torah portion</span></label>
@@ -43,7 +27,7 @@
       </div>
     </fieldset>
 
-    <div class="step" data-in="page" data-for="own" hidden>
+    <div class="step" data-for="own" hidden>
       <label class="h" for="own">Your Hebrew name, or one letter</label>
       <textarea id="own" lang="he" dir="rtl" rows="2" maxlength="80" spellcheck="false" autocomplete="off"></textarea>
       <div id="keys">
@@ -52,7 +36,7 @@
       </div>
     </div>
 
-    <div class="step" data-in="page" data-for="portion">
+    <div class="step" data-for="portion">
       <label class="h" for="portion">Your portion</label>
       <select id="portion"></select>
       <div class="start">
@@ -67,7 +51,7 @@
       </div>
     </div>
 
-    <fieldset class="step" data-in="page">
+    <fieldset class="step">
       <legend class="h">Lettering</legend>
       <div class="styles">
         <label><input type="radio" name="style" value="torah"><span class="he scroll" lang="he" dir="rtl">שלום</span><span>Like a Torah</span></label>
@@ -76,7 +60,7 @@
       </div>
     </fieldset>
 
-    <div class="step" data-in="page">
+    <div class="step">
       <label class="h" for="sizeRange">Letter height</label>
       <div class="size">
         <input type="range" id="sizeRange">
@@ -86,18 +70,15 @@
     </div>
 
     <div class="step go">
-      <label class="h" for="file">Your file</label>
-      <select id="file">
-        <option value="both">Page and shelf together</option>
-        <option value="page">Page only</option>
-        <option value="shelf">Shelf only</option>
-        <option value="blank">Lettering for a shelf that is already cut</option>
-      </select>
-      <p id="nudge" class="fine" hidden>The shelf has no name yet. <button type="button" id="addName" class="link">Add your name</button></p>
       <button id="download" class="primary" type="button" disabled>Download SVG</button>
       <div id="next" hidden>
         <p>Saved as <b id="fileName"></b>. In the Glowforge app:</p>
-        <ol id="steps"></ol>
+        <ol>
+          <li>Upload the file and place it on your wood.</li>
+          <li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>
+          <li>Set the <i class="r"></i> red outline to <b>Cut</b>, and make sure it runs last.</li>
+        </ol>
+        <p class="then">While it burns, <a href="#build">start building your Torah</a>.</p>
       </div>
     </div>
 
@@ -125,6 +106,34 @@
     <div id="status" class="status" role="status"><strong id="fit">Loading the text…</strong> <span id="detail"></span> <button type="button" id="retry" class="quiet">Try again</button></div>
   </section>
 </main>
-<script type="module" src="app.js?v=4"></script>
+
+<main id="build" hidden>
+  <section class="panel" aria-label="Building steps">
+    <header>
+      <h1>Build your Torah</h1>
+      <p>Follow the steps, or tap one to jump to it. Drag the picture to look around.</p>
+    </header>
+    <ol id="stepList" class="steps"></ol>
+  </section>
+  <section class="bed" aria-label="Animated steps">
+    <div class="stage" id="stage"><canvas id="scene" tabindex="0" aria-label="The step, shown with the wooden pieces. Drag to look around."></canvas><p id="stageNote" class="stage-note" hidden></p></div>
+    <div class="now">
+      <div class="play">
+        <button type="button" id="again" class="round" aria-label="Play this step again"></button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Move through this step">
+        <button type="button" id="recenter" class="quiet" hidden>Reset view</button>
+      </div>
+      <div class="words" aria-live="polite">
+        <strong id="nowTitle"></strong>
+        <p id="nowText"></p>
+      </div>
+      <div class="turn">
+        <button type="button" id="back" class="quiet">Back</button>
+        <button type="button" id="forward" class="primary">Next</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

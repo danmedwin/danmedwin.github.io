@@ -1,7 +1,6 @@
 import { BOOKS, PORTIONS } from './portions.js';
 import { chapter, prepare, prepareOwn } from './text.js';
-import { model } from './model.js?v=4';
-import { SHELF, layShelf, shelfParts, shelfPicture } from './shelf.js?v=4';
+import { model } from './model.js?v=5';
 import { STYLES, loadFont, arrange, centre } from './lettering.js';
 
 // ---- The wood page, in millimetres. These come from the mini Torah's design files. ----
@@ -16,11 +15,9 @@ const SIZE = { min: 2, max: 4, step: 0.1, start: 3 };      // portion text; 2 mm
 const OWN_MIN = 4;                                          // smallest letters for a name
 
 const $ = id => document.getElementById(id);
-const state = { part: 'page', file: 'both', mode: 'portion', own: '', ownSize: null, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
+const state = { mode: 'portion', own: '', ownSize: null, portion: 0, start: null, style: 'torah', size: SIZE.start, whole: false, elohim: true, view: 'torah' };
 const page = { ...PAGE };
-const output = { page: null, shelf: null };
-let shelfPaths = [], shelfOk = false, shelfRun = 0;
-let run = 0, ownMost = 40;
+let output = null, run = 0, ownMost = 40;
 
 // ---- Settings carried in the link, so a teacher can set the page once for the class ----
 const query = new URLSearchParams(location.search);
@@ -31,7 +28,6 @@ if (query.get('names') === 'elohim') state.elohim = false;
 if (query.get('verses') === 'full') state.whole = true;
 if (STYLES[query.get('style')]) state.style = query.get('style');
 state.size = num('size', SIZE.min, SIZE.max) ?? state.size;
-if (['page', 'shelf', 'blank'].includes(query.get('file'))) state.file = query.get('file');
 if (query.get('page') === 'name') state.mode = 'own';
 if (state.mode === 'own' && state.style === 'trope') state.style = 'vowels';
 const wanted = PORTIONS.findIndex(p => slug(p[0]) === query.get('portion'));
@@ -102,11 +98,7 @@ function showMode() {
   const own = state.mode === 'own';
   document.body.dataset.mode = state.mode;
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = el.dataset.for !== state.mode;
-  const shelf = state.part === 'shelf';
-  document.body.dataset.part = state.part;
-  (shelf ? $('shelfKeys') : $('own').parentElement).append($('keys'));
-  $('vowelKeys').hidden = !shelf && state.style === 'torah';
-  showReady();
+  $('vowelKeys').hidden = state.style === 'torah';
   $('vowelsLabel').textContent = own ? 'With vowels' : 'Vowels';
   if (!own) showSize(state.size);
 }
@@ -124,7 +116,7 @@ function pickStyle(style) {
 }
 $('own').oninput = e => { state.own = e.target.value; render(); };
 function type(text) {
-  const box = state.part === 'shelf' ? shelfField : $('own'), at = box.selectionStart, end = box.selectionEnd;
+  const box = $('own'), at = box.selectionStart, end = box.selectionEnd;
   if (text === null) box.setRangeText('', at === end ? Math.max(0, at - 1) : at, end, 'end');
   else if (box.value.length - (end - at) < box.maxLength) box.setRangeText(text, at, end, 'end');
   box.dispatchEvent(new Event('input'));
@@ -139,7 +131,6 @@ function key(label, name, text, cls = '') {
 }
 $('letterKeys').append(...[...'אבגדהוזחטיכךלמםנןסעפףצץקרשת'].map(c => key(c, c, c)),
   key('Space', 'Space', ' ', 'wide'), key('New line', 'New line', '\n', 'wide'), key('Delete', 'Delete', null, 'wide'));
-$('letterKeys').children[28].id = 'lineKey';
 $('vowelKeys').append(...[['\u05b8', 'Kamatz'], ['\u05b7', 'Patach'], ['\u05b6', 'Segol'], ['\u05b5', 'Tzere'], ['\u05b4', 'Chirik'], ['\u05b9', 'Cholam'],
   ['\u05bb', 'Kubutz'], ['\u05b0', 'Shva'], ['\u05bc', 'Dagesh'], ['\u05b2', 'Chataf patach'], ['\u05b1', 'Chataf segol'], ['\u05b3', 'Chataf kamatz'],
   ['\u05c1', 'Shin dot', 'ש'], ['\u05c2', 'Sin dot', 'ש']].map(([m, name, on = 'ב']) => key(on + m, name, m)));
@@ -189,7 +180,6 @@ $('copyLink').onclick = async () => {
   if (!state.elohim) q.set('names', 'elohim');
   if (state.whole) q.set('verses', 'full');
   if (state.mode === 'own') q.set('page', 'name'); else q.set('size', state.size);
-  if (state.file !== 'both') q.set('file', state.file);
   q.set('style', state.style);
   const link = `${location.origin}${location.pathname}?${q}`;
   try { await navigator.clipboard.writeText(link); $('linkNote').textContent = 'Copied. Students who open it start with these settings.'; }
@@ -199,55 +189,21 @@ $('copyLink').onclick = async () => {
 // ---- Drawing ----
 const file = () => ({ w: +(page.cutW + 2 * page.border).toFixed(3), h: +(page.cutH + 2 * page.border).toFixed(3) });
 
-// One laser file with the page, the shelf, or both (the shelf under the page). Steps run in order of colour:
-// black engraves, then blue and red cut. Red outlines come last so nothing shifts before its lettering is done.
-const APART = 3;       // wood between the two pieces
-function svgFile(kind) {
-  const size = file(), b = page.border, hasPage = kind === 'both' || kind === 'page', cutShelf = kind === 'both' || kind === 'shelf';
-  const px = kind === 'both' ? (SHELF.w - size.w) / 2 : 0, sy = kind === 'both' ? size.h - 2 * b + APART : 0;
-  const w = hasPage && !cutShelf ? size.w : SHELF.w, h = +(hasPage ? (cutShelf ? sy + SHELF.h : size.h) : SHELF.h).toFixed(3);
-  const n = v => +v.toFixed(3), shelf = shelfParts(), text = [], holes = [], outlines = [];
-  const group = (x, y, inner) => `<g transform="translate(${n(x)} ${n(y)})">${inner}</g>`;
-  if (hasPage) {
-    text.push(group(px, 0, output.page.paths.map(d => `<path d="${d}"/>`).join('\n')));
-    outlines.push(group(px, 0, `<path d="M${b} ${b}H${n(b + page.cutW)}V${n(b + page.cutH)}H${b}Z"/>`));
-  }
-  if (kind !== 'page') text.push(group(shelf.textAt[0], sy + shelf.textAt[1], shelfPaths.map(d => `<path d="${d}"/>`).join('\n')));
-  if (cutShelf) {
-    holes.push(group(0, sy, `<path d="${shelf.holes}"/>`));
-    outlines.push(group(0, sy, `<path d="${shelf.outline}"/>`));
-  }
+function svgFile() {
+  const { w, h } = file(), b = page.border;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">
 <g id="engrave-text" fill="#000000" stroke="none">
-${text.join('\n')}
-</g>${holes.length ? `
-<g id="holes" fill="none" stroke="#0000ff" stroke-width="0.1">${holes.join('')}</g>` : ''}${outlines.length ? `
-<g id="outline-cut-last" fill="none" stroke="#ff0000" stroke-width="0.1">${outlines.join('')}</g>` : ''}
+${output.paths.map(d => `<path d="${d}"/>`).join('\n')}
+</g>
+<path id="outline-cut-last" d="M${b} ${b}H${+(b + page.cutW).toFixed(3)}V${+(b + page.cutH).toFixed(3)}H${b}Z" fill="none" stroke="#ff0000" stroke-width="0.1"/>
 </svg>
 `;
-}
-// Whether the chosen file can be made now. A blank shelf is fine beside a page, but not on its own.
-function ready() {
-  if (state.file === 'page') return !!output.page;
-  if (state.file === 'both') return !!output.page && shelfOk;
-  return !!output.shelf;
-}
-function showReady() {
-  $('download').disabled = !ready();
-  $('nudge').hidden = state.file === 'page' || state.part === 'shelf' || !!$('shelfName').value.trim();
 }
 
 const GRAIN = `<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.012" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .48  0 0 0 0 .31  0 0 0 0 .14  0 0 0 .55 -.14"/></filter></defs>`;
 
 function draw(paths) {
   drawn = paths;
-  const el = $('preview');
-  if (state.part === 'shelf' && state.view !== 'torah') {
-    el.setAttribute('viewBox', `0 0 ${SHELF.w} ${SHELF.h}`);
-    el.style.setProperty('--w', SHELF.w); el.style.setProperty('--h', SHELF.h);
-    el.innerHTML = GRAIN + shelfPicture(shelfPaths, state.file !== 'blank');
-    return;
-  }
   const { w, h } = file(), b = page.border, inModel = state.view === 'torah';
   const wood = `x="${b}" y="${b}" width="${page.cutW}" height="${page.cutH}"`;
   let hidden = '';
@@ -259,78 +215,21 @@ function draw(paths) {
 <rect class="wood" ${wood}/><rect ${wood} filter="url(#grain)" opacity=".5"/>${hidden}
 <g class="burn">${paths.map(d => `<path d="${d}"/>`).join('')}</g>${inModel ? '' : `<rect class="cut" ${wood}/>`}`;
   let view = { x: 0, y: 0, w, h };
-  if (inModel) ({ svg, view } = model(page, svg, SHELF, shelfPicture(shelfPaths, false)));
+  if (inModel) ({ svg, view } = model(page, svg));
+  const el = $('preview');
   el.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(n => +n.toFixed(2)).join(' '));
   el.style.setProperty('--w', view.w.toFixed(2)); el.style.setProperty('--h', view.h.toFixed(2));
   el.innerHTML = svg;
 }
 
-// Each piece keeps its own message. The one being worked on is shown.
-const messages = { page: ['Loading the text…', '', ''], shelf: ['', '', ''] };
-function say(main, detail = '', kind = '', part = 'page') { messages[part] = [main, detail, kind]; showStatus(); }
-function showStatus() {
-  const [main, detail, kind] = messages[state.part];
+function say(main, detail = '', kind = '') {
   $('fit').textContent = main; $('detail').textContent = detail; $('status').dataset.kind = kind;
-  showReady();
-}
-
-// ---- The shelf ----
-const shelfFields = ['shelfName', 'shelfPortion', 'shelfVerses'].map($);
-let shelfField = shelfFields[0];
-const filled = { shelfPortion: '', shelfVerses: '' };
-// The portion and verses follow the page. A student's own wording stays until the page changes.
-function fillShelf(portion, verses) {
-  for (const [id, text] of [['shelfPortion', portion], ['shelfVerses', verses]]) {
-    if (text !== filled[id]) $(id).value = filled[id] = text;
-  }
-  return renderShelf();
-}
-async function renderShelf() {
-  const mine = ++shelfRun;
-  output.shelf = null; shelfOk = false;
-  const [name, portion, verses] = shelfFields.map(f => f.value.trim());
-  try {
-    const result = await layShelf([name, [portion, verses].filter(Boolean).join(' · ')], state.elohim);
-    if (mine !== shelfRun) return;
-    shelfPaths = result.paths;
-    shelfOk = !result.missing;
-    if (result.missing) say(`The lettering has no “${result.missing}”.`, 'Take it out to continue.', 'warn', 'shelf');
-    else if (!result.paths.length) say('Type a name for the shelf.', '', '', 'shelf');
-    else {
-      output.shelf = true;
-      const sizes = result.sizes.map(s => s.toFixed(1));
-      if (Math.min(...result.sizes) < SIZE.min) say('These letters may be too small to read.', `The smallest are ${Math.min(...result.sizes).toFixed(1)} mm. Shorter text makes them bigger.`, 'warn', 'shelf');
-      else say('Fits the front of the shelf', name && sizes[1] ? `Name ${sizes[0]} mm tall, second line ${sizes[1]} mm.` : `Letters ${sizes[0]} mm tall.`, '', 'shelf');
-    }
-  } catch (err) {
-    if (mine !== shelfRun) return;
-    console.error(err);
-    shelfPaths = [];
-    say('The lettering did not load.', 'Check the internet connection, then try again.', 'error', 'shelf');
-  }
-  draw(drawn);
-}
-for (const f of shelfFields) {
-  f.onfocus = () => { shelfField = f; };
-  f.oninput = () => { $('next').hidden = true; renderShelf(); };
-}
-$('file').value = state.file;
-$('file').onchange = e => { state.file = e.target.value; $('next').hidden = true; showReady(); draw(drawn); };
-$('addName').onclick = () => { document.querySelector('[name=part][value=shelf]').click(); $('shelfName').focus(); };
-for (const r of document.querySelectorAll('[name=part]')) {
-  r.checked = r.value === state.part;
-  r.onchange = () => {
-    state.part = r.value;
-    $('next').hidden = true;
-    if (state.view === 'page' && state.part === 'shelf' || state.view === 'real') state.view = state.part === 'shelf' ? 'page' : 'torah';
-    showView(); showMode(); showStatus(); draw(drawn);
-  };
 }
 
 async function render() {
   const mine = ++run;
-  output.page = null;
-  $('download').disabled = state.file === 'page' || state.file === 'both';
+  output = null;
+  $('download').disabled = true;
   $('next').hidden = true;
   document.body.classList.add('busy');
   const area = { x: page.border + (page.cutW - page.textW) / 2, y: page.border + (page.cutH - page.textH) / 2, w: page.textW, h: page.textH };
@@ -372,9 +271,8 @@ async function render() {
     if (result.all && i >= list.length) detail += ' That is the end of the portion.';
     say(`Fits ${range}`, detail, kind);
     $('preview').setAttribute('aria-label', `Preview of the mini Torah page with ${range}`);
-    output.page = { ...result, name: `torah-cut_${slug(name)}_${a.join('-')}_${state.style}_${state.size}mm.svg` };
-    showStatus();
-    fillShelf(`${name} · ${PORTIONS[state.portion][1]}`, range.replace(' to ', '–'));
+    output = { ...result, name: `torah-cut_${slug(name)}_${a.join('-')}_${state.style}_${state.size}mm.svg` };
+    $('download').disabled = false;
   } catch (err) {
     if (mine !== run) return;
     console.error(err);
@@ -385,7 +283,6 @@ async function render() {
 }
 
 async function renderOwn(mine, area) {
-  fillShelf('', '');
   try {
     const font = await loadFont(STYLES[state.style].file);
     if (mine !== run) return;
@@ -403,8 +300,8 @@ async function renderOwn(mine, area) {
     const count = lines.length === 1 ? '1 line' : `${lines.length} lines`;
     say('Centered on the page', `${count}, letters ${result.size} mm tall.${dropped ? ' Anything that is not Hebrew was left out.' : ''}`);
     $('preview').setAttribute('aria-label', `Preview of the mini Torah page with ${lines.join(', ')}`);
-    output.page = { paths: result.paths, name: `torah-cut_${lines.join('').length === 1 ? 'letter' : 'name'}_${state.style}_${result.size}mm.svg` };
-    showStatus();
+    output = { paths: result.paths, name: `torah-cut_${lines.join('').length === 1 ? 'letter' : 'name'}_${state.style}_${result.size}mm.svg` };
+    $('download').disabled = false;
   } catch (err) {
     if (mine !== run) return;
     console.error(err);
@@ -413,25 +310,34 @@ async function renderOwn(mine, area) {
     say('The lettering did not load.', 'Check the internet connection, then try again.', 'error');
   }
 }
-$('retry').onclick = () => { render(); renderShelf(); };
+$('retry').onclick = render;
 
 $('download').onclick = () => {
-  if (!ready()) return;
-  const kind = state.file, who = slug($('shelfName').value);
-  const name = kind === 'page' ? output.page.name
-    : kind === 'both' ? output.page.name.replace('torah-cut_', `torah-cut_${who ? who + '_' : ''}`) : `torah-cut_${who ? who + '_' : ''}${kind === 'shelf' ? 'shelf' : 'shelf-lettering'}.svg`;
-  const url = URL.createObjectURL(new Blob([svgFile(kind)], { type: 'image/svg+xml' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  if (!output) return;
+  const url = URL.createObjectURL(new Blob([svgFile()], { type: 'image/svg+xml' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: output.name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   $('next').hidden = false;
-  $('fileName').textContent = name;
-  const black = '<li>Set the <i class="k"></i> black letters to <b>Engrave</b>.</li>', red = 'the <i class="r"></i> red outline';
-  const build = '<li>When you build the stand, turn the shelf so the lettering faces up, at the front.</li>';
-  $('steps').innerHTML = kind === 'blank' ? `<li>Lay the blank shelf in the machine. Either long edge can be the front. Turn one toward you.</li>
-<li>Upload the file and drag the letters between that edge and the two plus-shaped holes.</li>${black}${build}`
-    : `<li>Upload the file and place it on your wood.</li>${black}
-<li>Set ${kind === 'page' ? red : `the <i class="b"></i> blue holes and the <i class="r"></i> red outline${kind === 'both' ? 's' : ''}`} to <b>Cut</b>, and make sure red runs last.</li>${kind === 'page' ? '' : build}`;
+  $('fileName').textContent = output.name;
 };
 
-showMode(); showDims(); showView(); fillStart(); render();
+// ---- The two halves of the site: burning the page and building the Torah. The 3D part loads only when it's opened. ----
+let guide = null;
+async function showHalf() {
+  const build = location.hash === '#build';
+  $('burn').hidden = build; $('build').hidden = !build;
+  for (const a of document.querySelectorAll('.top a')) {
+    if ((a.hash === '#build') === build) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  document.title = build ? 'Build your Torah · Torah Cut' : 'Torah Cut';
+  scrollTo(0, 0);
+  if (build) {
+    guide ??= import('./build/build.js?v=5');
+    guide.catch(() => { guide = null; $('stageNote').hidden = false; $('stageNote').textContent = 'The animation did not load. The written steps still work.'; });
+    (await guide).open({ paths: drawn, w: file().w, h: file().h });
+  } else (await guide)?.close();
+}
+addEventListener('hashchange', showHalf);
+
+showMode(); showDims(); showView(); fillStart(); render(); showHalf();

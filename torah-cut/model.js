@@ -2,7 +2,7 @@
 // Sizes are the real parts, in millimetres, from the mini Torah's design files (make_torah.py).
 // y points up from the end of the foot, as it does there; Y() flips it for the drawing.
 const WOOD = 3.05, ROLL = 12, WHEEL = 19;
-const FOOT = 18, KNOB = 18, PLUG = 2.85;      // handle below the bottom wheel, above the top wheel, and in the shelf
+const FOOT = 18, KNOB = 18, THIN = 17.7;      // handle below the bottom wheel and above the top wheel
 const TUCK = 1.4, GAP = 0.1;                  // page hidden behind each roll, page shorter than the roll
 // Slits in the rolls: pattern C from make_slit_test.py, which won Dan's wood test. 28 columns run round each roll,
 // alternating one long slit with two that meet a joined piece in the middle.
@@ -10,7 +10,7 @@ const COLUMNS = 28, EDGE = 3, MIDDLE = 5, TURN = 11.06;   // TURN is degrees bet
 
 // Half-widths up each turned end of the handle: [height, half-width].
 const KNOB_SHAPE = [[0, 4.6], [2.5, 4.0], [7.5, 5.8], [12.5, 4.2], [14.5, 4.7], [16.3, 4.0], [17.4, 2.4], [18, 0]];
-const FOOT_SHAPE = [[2.85, 6], [5.5, 6], [6.5, 4.6], [9, 4.1], [13, 5.6], [16, 4.6], [18, 4.6]];
+const FOOT_SHAPE = KNOB_SHAPE.map(([y, w]) => [18 - y, w]).reverse();       // the same piece, upside down
 
 const r2 = n => +n.toFixed(2);
 const Y = y => r2(-y);
@@ -28,17 +28,26 @@ function turned(shape, cx, y0) {
 const box = (cls, x0, y0, x1, y1, more = '') =>
   `<rect class="${cls}" x="${r2(x0)}" y="${Y(y1)}" width="${r2(x1 - x0)}" height="${r2(y1 - y0)}" ${more}/>`;
 
-// The shelf is seen a little from above, so its lettering shows. DEPTH is how much its depth is flattened.
-const DEPTH = 0.55, FEET = 12;                // the handles stand 12 mm in front of the page
+// The stand (make_full_test.py). The wheels rest on the shelf, the feet hang through its two notches, and one wall
+// stands behind all four wheels. The shelf is drawn a little from above: DEPTH is how much its depth is flattened.
+const DEPTH = 0.42, FEET = 12, SHELF_FRONT = -32, SHELF_BACK = 14.9, NOTCH = 7.5, MOUTH = 9.5;
+const WALL = 84, BELOW = 25, SIDE_TOP = 39;
 
-export function model(page, inner, shelf, shelfInner) {
+export function model(page, inner) {
   const height = page.cutH - GAP;                       // the roll
   const half = page.cutW / 2 - TUCK + ROLL;             // middle of the Torah to the centre of a roll
   const low = FOOT + WOOD, high = low + height;         // bottom and top of the rolls
   const top = high + WOOD + 0.4;                        // underside of the knob
-  const side = half + WHEEL + 2;                        // inside face of the easel's sides
-  const front = PLUG + (shelf.front + FEET) * DEPTH;    // the shelf's front edge
-  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + 26 };
+  const side = half + WHEEL + 1.6;                        // inside face of the easel's sides
+  const at = n => FOOT + (n + FEET) * DEPTH, front = at(SHELF_FRONT), back = at(SHELF_BACK);   // depth on the shelf, as height in the picture
+  const x3 = side / 3, arch = (cx, y) => `A${r2(x3)} ${r2(x3)} 0 0 1 ${r2(cx)} ${Y(y)}`;
+  // Two tablets and the gap between them, all the same width.
+  const wall = `M${r2(-side)} ${Y(FOOT)}V${Y(FOOT + WALL - x3)}${arch(-x3, FOOT + WALL - x3)}V${Y(FOOT + BELOW + x3)}A${r2(x3)} ${r2(x3)} 0 0 0 ${r2(x3)} ${Y(FOOT + BELOW + x3)}V${Y(FOOT + WALL - x3)}${arch(side, FOOT + WALL - x3)}V${Y(FOOT)}Z`;
+  const notch = cx => `L${r2(cx - MOUTH)} ${Y(front)}L${r2(cx - NOTCH)} ${Y(front + 9 * DEPTH)}V${Y(FOOT)}A${NOTCH} ${r2(NOTCH * DEPTH)} 0 0 1 ${r2(cx + NOTCH)} ${Y(FOOT)}V${Y(front + 9 * DEPTH)}L${r2(cx + MOUTH)} ${Y(front)}`;
+  const shelfTop = `M${r2(-side)} ${Y(back)}V${Y(front)}${notch(-half)}${notch(half)}L${r2(side)} ${Y(front)}V${Y(back)}Z`;
+  const edges = [[-side, -half - MOUTH], [-half + MOUTH, half - MOUTH], [half + MOUTH, side]].map(([a, b]) => box('m-edge', a, front - WOOD, b, front)
+    + box('m-ply', a, front - WOOD * 0.72, b, front - WOOD * 0.6) + box('m-ply', a, front - WOOD * 0.36, b, front - WOOD * 0.24)).join('');
+  const view = { x: -side - 10, y: -(top + KNOB + 7), w: 2 * side + 20, h: top + KNOB + 7 + 14 };
 
   const roll = cx => {
     let slits = '';
@@ -58,7 +67,7 @@ export function model(page, inner, shelf, shelfInner) {
   // Each turned end is two crossed pieces, so the edge of one runs down the middle.
   const turnedEnd = (shape, cx, y0, y1, y2) => `<path class="m-wood" d="${turned(shape, cx, y0)}"/>`
     + box('m-rib', cx - WOOD / 2, y1, cx + WOOD / 2, y2) + `<path fill="url(#m-soft)" d="${turned(shape, cx, y0)}"/>`;
-  const handle = cx => turnedEnd(KNOB_SHAPE, cx, top, top, top + KNOB - 1.3) + turnedEnd(FOOT_SHAPE, cx, 0, PLUG, FOOT);
+  const handle = cx => turnedEnd(KNOB_SHAPE, cx, top, top, top + KNOB - 1.3) + turnedEnd(FOOT_SHAPE, cx, 0, FOOT - THIN + 1.3, FOOT);
 
   const pageY = low + height / 2 + page.cutH / 2, shade = page.cutW / 2;
   const svg = `<defs>
@@ -67,18 +76,17 @@ export function model(page, inner, shelf, shelfInner) {
 <linearGradient id="m-left"><stop offset="0" stop-color="#1d0e04" stop-opacity=".5"/><stop offset="1" stop-color="#1d0e04" stop-opacity="0"/></linearGradient>
 <linearGradient id="m-right"><stop offset="0" stop-color="#1d0e04" stop-opacity="0"/><stop offset="1" stop-color="#1d0e04" stop-opacity=".5"/></linearGradient>
 <linearGradient id="m-top" x2="0" y2="1"><stop offset="0" stop-color="#1d0e04" stop-opacity=".4"/><stop offset="1" stop-color="#1d0e04" stop-opacity="0"/></linearGradient>
+<linearGradient id="m-back" x2="0" y2="1"><stop offset="0" stop-color="#1d0e04" stop-opacity=".05"/><stop offset="1" stop-color="#1d0e04" stop-opacity=".45"/></linearGradient>
 <radialGradient id="m-floor"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 </defs>
-<ellipse cx="0" cy="15.5" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
-<g transform="translate(0 ${Y(PLUG + (shelf.back + FEET) * DEPTH)}) scale(1 ${DEPTH}) translate(${-shelf.w / 2} ${-shelf.margin})">${shelfInner}</g>
-${box('m-wood', -side, front - WOOD, side, front)}${box('m-ply', -side, front - WOOD * 0.72, side, front - WOOD * 0.6)}${box('m-ply', -side, front - WOOD * 0.36, side, front - WOOD * 0.24)}
-${[-half, half].map(cx => `<ellipse cx="${cx}" cy="${Y(PLUG - 1.5)}" rx="17" ry="7" fill="url(#m-floor)" opacity=".7"/>`).join('')}
-${box('m-dark', -side, PLUG + 24, side, PLUG + 36)}
+<ellipse cx="0" cy="4" rx="${r2(side + 9)}" ry="5" fill="url(#m-floor)"/>
+<path class="m-dark" d="${wall}"/><path d="${wall}" fill="url(#m-back)"/>
+<path class="m-wood" d="${shelfTop}"/>${edges}
 <g transform="translate(${r2(-page.cutW / 2 - page.border)} ${r2(-pageY - page.border)})">${inner}</g>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-left)"/>
 <rect x="${r2(shade - 4.5)}" y="${Y(high)}" width="4.5" height="${r2(height)}" fill="url(#m-right)"/>
 <rect x="${r2(-shade)}" y="${Y(high)}" width="${r2(2 * shade)}" height="2.2" fill="url(#m-top)"/>
 ${[-half, half].map(cx => roll(cx) + handle(cx) + wheel(cx, low - WOOD) + wheel(cx, high)).join('')}
-${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -15.8, Math.max(s * side, s * (side + WOOD)), PLUG + 39)).join('')}`;
+${[-1, 1].map(s => box('m-edge', Math.min(s * side, s * (side + WOOD)), -4, Math.max(s * side, s * (side + WOOD)), FOOT + SIDE_TOP)).join('')}`;
   return { svg, view };
 }

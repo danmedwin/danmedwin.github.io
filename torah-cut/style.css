@@ -6,11 +6,17 @@
 
 :root {
   --ink: #16202b; --soft: #52606d; --line: #cdd5da; --panel: #f6f8f8; --field: #fff;
-  --blue: #264a9b; --blue-wash: #e6ecf8; --bed: #252d33; --bed-line: #323c43; --bed-ink: #e9eef0; --cut: #ff4133;
+  --blue: #264a9b; --blue-wash: #e6ecf8; --bed: #252d33; --bed-line: #323c43; --bed-ink: #e9eef0; --cut: #ff4133; --top: 3.25rem;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 400 1rem/1.45 Assistant, system-ui, sans-serif; color: var(--ink); background: var(--panel); }
-main { display: grid; grid-template-columns: minmax(20rem, 25rem) 1fr; min-height: 100vh; }
+main { display: grid; grid-template-columns: minmax(20rem, 25rem) 1fr; min-height: calc(100vh - var(--top)); }
+
+.top { display: flex; height: var(--top); background: var(--ink); padding: 0 .75rem; }
+.top a { display: grid; place-items: center; padding: 0 1rem; color: #c8d1d8; font-weight: 600; text-decoration: none; border-block: 4px solid transparent; }
+.top a:hover { color: #fff; }
+.top a[aria-current] { color: #fff; border-bottom-color: #e6c999; }
+.top a:focus-visible { outline-offset: -4px; }
 
 .panel { padding: 2rem 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 1.6rem; }
 h1 { font: 700 2.5rem/1 "Frank Ruhl Libre", serif; letter-spacing: -.01em; margin: 0 0 .5rem; }
@@ -46,14 +52,6 @@ textarea { width: 100%; font: 1.75rem/1.55 Taamey, serif; color: inherit; backgr
 .keys.vowels { grid-template-columns: repeat(7, 1fr); }
 [data-mode=own] .styles { grid-template-columns: 1fr 1fr; }
 
-[data-part=page] [data-in=shelf], [data-part=shelf] [data-in=page] { display: none !important; }
-input[type=text] { width: 100%; font: inherit; font-weight: 600; color: inherit; background: var(--field); border: 1px solid #8a98a3; border-radius: 4px; height: 2.75rem; padding: 0 .7rem; }
-.lines input + .h { margin-top: .9rem; }
-.lines .fine { margin: .5rem 0; }
-#shelfKeys #lineKey { display: none; } #shelfKeys .wide { grid-column: span 4; }
-#file { margin-bottom: .7rem; }
-.go .fine { margin: 0 0 .7rem; }
-.link { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .teacher .quiet { margin: 0 .3rem .5rem 0; }
 
 .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
@@ -82,7 +80,7 @@ button { font-family: inherit; }
 #next ol { margin: 0; padding-left: 1.25rem; }
 #next li { margin: .2rem 0; }
 #next i { display: inline-block; width: .8em; height: .8em; vertical-align: -.06em; }
-#next .k { background: #000; } #next .r { border: 2px solid #ff0000; } #next .b { border: 2px solid #0000ff; }
+#next .k { background: #000; } #next .r { border: 2px solid #ff0000; }
 
 .teacher { border-top: 1px solid var(--line); padding-top: .9rem; }
 summary { cursor: pointer; font-weight: 600; min-height: 1.75rem; }
@@ -98,7 +96,7 @@ footer { font-size: .875rem; color: var(--soft); margin-top: auto; }
 a { color: var(--blue); }
 
 /* The laser bed: a honeycomb tray with the wood lying on it. */
-.bed { position: sticky; top: 0; height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; color: var(--bed-ink); background-color: var(--bed);
+.bed { position: sticky; top: 0; height: calc(100vh - var(--top)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; color: var(--bed-ink); background-color: var(--bed);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0v8.1L28 16.2v16.1L14 40.4 0 32.3V16.2L14 8.1M14 40.4v8.1' fill='none' stroke='%23323c43' stroke-width='1.5'/%3E%3C/svg%3E"); }
 .views { margin: 1.25rem; display: flex; background: var(--bed); border: 1px solid #6d7b85; border-radius: 4px; overflow: hidden; }
 .views button { border: 0; background: none; color: var(--bed-ink); font: 600 .9375rem Assistant, sans-serif; padding: 0 1rem; height: 2.5rem; cursor: pointer; }
@@ -114,7 +112,7 @@ a { color: var(--blue); }
 [data-view=torah] #preview { filter: none; }
 .m-wood { fill: #dfc08d; } .m-ply { fill: #a97f4b; opacity: .6; } .m-rib { fill: #ecd3a6; }
 .m-edge { fill: #c39d66; } .m-dark { fill: #a07c4d; } .m-slits path { stroke: #4a2c14; fill: none; opacity: .75; }
-.wood { fill: #ecd3a6; } .hole { fill: #4d3620; } .burn { fill: #3a200f; } .roll { fill: #1f1208; opacity: .16; }
+.wood { fill: #ecd3a6; } .burn { fill: #3a200f; } .roll { fill: #1f1208; opacity: .16; }
 .cut { fill: none; stroke: var(--cut); stroke-width: .25; }
 .status { width: 100%; min-height: 5.4rem; margin-top: 1.25rem; padding: .95rem 2rem 1.1rem; text-align: center; background: var(--bed); border-top: 1px solid #46525a; }
 .status strong { display: block; font: 600 1.375rem/1.3 "Frank Ruhl Libre", serif; }
@@ -126,7 +124,48 @@ a { color: var(--blue); }
 :focus-visible, .styles label:has(:focus-visible) { outline: 3px solid #e0912f; outline-offset: 2px; }
 .aliyot button:focus-visible, .views button:focus-visible { outline-offset: -3px; }
 
+/* Build your Torah: the steps on the left, the wooden pieces on the right. */
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; border-bottom: 1px solid var(--line); }
+.steps li { border-top: 1px solid var(--line); }
+.steps button { display: grid; grid-template-columns: 1.6rem 1fr; width: 100%; padding: .75rem 0; border: 0; background: none; color: inherit; font: 600 1.0625rem/1.35 Assistant, sans-serif; text-align: left; cursor: pointer; }
+.steps button > span:first-child { color: var(--soft); font-variant-numeric: tabular-nums; }
+.steps button:hover { color: var(--blue); }
+.steps .on button, .steps .on button > span:first-child { color: var(--blue); font-weight: 700; }
+.steps .done button > span:first-child { color: #9a6a33; }
+.need { display: none; flex-wrap: wrap; align-items: flex-end; gap: .4rem 1.1rem; margin: 0 0 1rem 1.6rem; padding: 0; }
+.on .need { display: flex; }
+.need div { font-size: .875rem; color: var(--soft); text-align: center; }
+.need svg { display: block; margin: 0 auto .3rem; overflow: visible; fill: #e2c08a; stroke: #6d4720; stroke-width: .8; }
+.stage { position: relative; width: 100%; min-height: 0; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+#scene:active { cursor: grabbing; }
+.stage-note { position: absolute; inset: auto 1rem 1rem; margin: 0; text-align: center; }
+#build .bed { grid-template-rows: minmax(0, 1fr) auto; background: linear-gradient(#4a5a65 0 55%, #35414a); }
+.now { width: 100%; background: var(--bed); border-top: 1px solid #46525a; padding: .4rem 1.75rem 1.4rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem 2rem; align-items: end; }
+.play { grid-column: 1 / -1; display: flex; align-items: center; gap: .9rem; min-height: 3rem; }
+.play input { --blue: #e6c999; --panel: #252d33; }
+.play .quiet, .turn .quiet { color: var(--bed-ink); }
+.play .quiet:hover, .turn .quiet:hover { background: #3a454d; }
+.round { flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid #6d7b85; border-radius: 50%; background: none; color: var(--bed-ink); cursor: pointer; display: grid; place-items: center; }
+.round:hover { background: #3a454d; }
+.round svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.words { min-height: 6.4rem; max-width: 40rem; }
+.words strong { font: 600 1.5rem/1.25 "Frank Ruhl Libre", serif; }
+.words p { margin: .3rem 0 0; font-size: 1.0625rem; }
+.turn { display: flex; gap: .6rem; }
+.turn .primary { width: 7.5rem; height: 3rem; background: #e6c999; color: var(--ink); }
+.turn .primary:hover { background: #f2dcb6; }
+.turn .quiet { min-width: 5rem; }
+.turn .quiet:disabled { opacity: .4; cursor: default; }
+.then { margin-top: .8rem !important; font-weight: 600; }
+
 @media (max-width: 52rem) {
+  .top { justify-content: space-around; }
+  #build header p { display: none; }
+  #build .bed { height: calc(100svh - var(--top) - 4.2rem); min-height: 31rem; }
+  .now { grid-template-columns: 1fr; padding: .2rem 1.25rem 1rem; }
+  .words { min-height: 8.6rem; } .words strong { font-size: 1.3rem; } .words p { font-size: 1rem; }
+  .turn .primary { flex: 1; } .turn .quiet { flex: 1; }
   main { display: flex; flex-direction: column; }
   .panel { display: contents; }
   .panel > * { margin: 0 1.25rem 1.5rem; }
