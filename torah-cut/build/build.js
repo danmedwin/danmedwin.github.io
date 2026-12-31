@@ -380,7 +380,7 @@ function size() {
 
 let setUp = null;
 async function start() {
-  parts = await (await fetch(new URL('./parts.json', import.meta.url))).json();
+  parts = await (await fetch(new URL('./parts.json?v=2', import.meta.url))).json();
   controls();
   try {
     renderer = new T.WebGLRenderer({ canvas: $('scene'), antialias: true, alpha: true });

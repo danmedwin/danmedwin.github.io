@@ -444,7 +444,7 @@ async function showHalf() {
   document.title = build ? 'Build your Torah · Torah Cut' : 'Torah Cut';
   scrollTo(0, 0);
   if (build) {
-    guide ??= import('./build/build.js?v=6');
+    guide ??= import('./build/build.js?v=7');
     guide.catch(() => { guide = null; $('stageNote').hidden = false; $('stageNote').textContent = 'The animation did not load. The written steps still work.'; });
     (await guide).open({ paths: drawn, ...sheet() });
   } else (await guide)?.close();
