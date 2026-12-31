@@ -11,6 +11,7 @@ const clamp = v => Math.min(1, Math.max(0, v)), smooth = v => { v = clamp(v); re
 
 // ---- The steps. moves: [what, start, end] in seconds. views: [when, look], each look being
 // [turn, height (degrees), distance, aim x, y, z]. Every move goes from "not there yet" (0) to "in place" (1). ----
+const ROLL_GLUE = 'First, put a thin line around the edges of the two small discs and along the two long edges of the stick.';
 const STEPS = [
   { title: 'Find your pieces', time: 9, scene: 'done', spin: true,
     text: 'Gather the pieces in the list. Your burned page goes in near the end, so you can start while the laser is still running.',
@@ -21,21 +22,23 @@ const STEPS = [
     moves: [['wall', .8, 3.4]], views: [[0, [-30, 24, 390, 0, 70, 0]], [4, [-24, 20, 280, 0, 54, 0]]] },
   { title: 'Add the two sides', time: 5, scene: 'stand', need: [['side', 2]],
     text: 'Each side goes over two tabs, one on the shelf and one on the wall. The long slope goes at the back. Your stand is done.',
+    glue: 'Put a dot on each tab.',
     moves: [['sideR', .6, 2.4], ['sideL', 2.2, 4]], views: [[0, [38, 22, 320, 0, 45, 0]], [2.2, [34, 20, 310, 0, 45, 0]], [4.2, [-30, 18, 300, 0, 42, 0]]] },
   { title: 'Put the small discs on the sticks', time: 5, scene: 'sticks', need: [['stick', 2], ['disc', 4]],
     text: 'Slide one small disc onto each end of both sticks. Stop when it reaches the wide part of the stick.',
     moves: [['discTop', .6, 2.4], ['discLow', 2.2, 4]], views: [[0, [-24, 24, 300, 0, 38, 8]], [2.4, [-20, 14, 290, 0, 38, 8]], [4, [-20, -8, 290, 0, 36, 8]]] },
   { title: 'Add the bottom wheels and feet', time: 6.2, scene: 'sticks', need: [['wheel', 2], ['knob', 2]],
     text: 'Pick a bottom end for each stick. Slide on a wheel, then push a small turned piece into the notch, crosswise, to make a foot. Leave the top ends empty for now.',
+    glue: 'Put a dot in the notch before you push in the foot.',
     moves: [['wheelLow', .5, 2.4], ['foot', 2.5, 5]], views: [[0, [-20, -8, 300, 0, 26, 8]], [2.6, [-32, -14, 270, 0, 16, 8]], [5.2, [-26, 8, 290, 0, 34, 8]]] },
-  { title: 'Roll the right side', time: 13, scene: 'roll', need: [['scroll', 1]],
+  { title: 'Roll the right side', glue: ROLL_GLUE, time: 13, scene: 'roll', need: [['scroll', 1]],
     text: ['Hold the scroll with its hooks pointing down. Set a stick against the slits on the right, with its wheel at the bottom.',
       'Bend the slits around the stick a little at a time. The strips between them are thin, so go slowly.',
       'Push both hooks through the slots in the page. Hold the page close to the slots while you push.',
       'Slide the hooks down until they lock.'], when: [0, 2.6, 7, 9.6],
     moves: [['stickR', .5, 2.4], ['curlR', 2.8, 8.6, .5], ['lockR', 10.4, 11.8]],
     views: [[0, [-8, 38, 330, 8, 38, 0]], [2.6, [10, 46, 270, 40, 38, 5]], [6.5, [-20, 52, 200, 40, 40, 8]], [8.8, [-24, 40, 190, 38, 38, 6]], [10.2, [152, 16, 190, 34, 38, 0]], [12.6, [152, 14, 185, 34, 37, 0]]] },
-  { title: 'Roll the left side', time: 11.5, scene: 'roll', need: [],
+  { title: 'Roll the left side', glue: ROLL_GLUE, time: 11.5, scene: 'roll', need: [],
     text: ['Do the same on the left with the other stick.', 'Bend the slits around it slowly.', 'Push both hooks through their slots.', 'Slide them down to lock.'], when: [0, 2.2, 6, 8.4],
     moves: [['stickL', .4, 2], ['curlL', 2.3, 7.4, .5], ['lockL', 9.2, 10.5]],
     views: [[0, [8, 38, 320, -8, 38, 0]], [2.3, [-10, 46, 270, -36, 38, 5]], [5.6, [20, 52, 205, -36, 40, 8]], [7.6, [24, 40, 195, -34, 38, 6]], [9, [-152, 16, 195, -32, 38, 0]], [11, [-152, 14, 190, -32, 37, 0]]] },
@@ -44,6 +47,7 @@ const STEPS = [
     moves: [['page', .7, 3.8]], views: [[0, [-26, 32, 330, 0, 62, 5]], [4, [-14, 18, 270, 0, 44, 5]]] },
   { title: 'Add the top wheels and knobs', time: 6.2, scene: 'torah', need: [['wheel', 2], ['knob', 2]],
     text: 'Slide a wheel onto the top of each stick, then push a turned piece into each notch, crosswise. The wheels keep your page in and the hooks locked.',
+    glue: 'Put a dot in each notch before you push in the knob.',
     moves: [['wheelTop', .5, 2.5], ['knob', 2.6, 5.1]], views: [[0, [-24, 34, 310, 0, 60, 5]], [5.2, [-18, 20, 280, 0, 50, 5]]] },
   { title: 'Set your Torah on the stand', time: 6.5, scene: 'final', need: [],
     text: 'Lower it so both feet go through the notches and the wheels rest on the shelf. To carry it, lift it straight up by both handles.',
@@ -285,6 +289,7 @@ function draw() {
   $('scrub').style.setProperty('--at', `${at / s.time * 100}%`);
   const text = Array.isArray(s.text) ? s.text[s.when.findLastIndex(w => at >= w)] : s.text;
   if ($('nowText').textContent !== text) $('nowText').textContent = text;
+  $('nowGlue').hidden = !s.glue; if (s.glue && $('nowGlue').lastChild.textContent !== s.glue) $('nowGlue').lastChild.textContent = s.glue;
   const mode = playing ? 'pause' : at >= s.time ? 'again' : 'play';
   if ($('again').dataset.mode !== mode) {
     $('again').dataset.mode = mode; $('again').innerHTML = ICONS[mode];
