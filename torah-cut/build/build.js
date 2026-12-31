@@ -25,9 +25,9 @@ const STEPS = [
   { title: 'Put the small discs on the sticks', time: 5, scene: 'sticks', need: [['stick', 2], ['disc', 4]],
     text: 'Slide one small disc onto each end of both sticks. Stop when it reaches the wide part of the stick.',
     moves: [['discTop', .6, 2.4], ['discLow', 2.2, 4]], views: [[0, [-24, 24, 300, 0, 38, 8]], [2.4, [-20, 14, 290, 0, 38, 8]], [4, [-20, -8, 290, 0, 36, 8]]] },
-  { title: 'Add the bottom wheels and feet', time: 5.6, scene: 'sticks', need: [['wheel', 2], ['knob', 2]],
+  { title: 'Add the bottom wheels and feet', time: 6.2, scene: 'sticks', need: [['wheel', 2], ['knob', 2]],
     text: 'Pick a bottom end for each stick. Slide on a wheel, then push a small turned piece into the notch, crosswise, to make a foot. Leave the top ends empty for now.',
-    moves: [['wheelLow', .5, 2.4], ['foot', 2.6, 4.6]], views: [[0, [-20, -8, 290, 0, 34, 8]], [2.6, [-32, -14, 260, 0, 22, 8]], [5, [-26, 8, 290, 0, 34, 8]]] },
+    moves: [['wheelLow', .5, 2.4], ['foot', 2.5, 5]], views: [[0, [-20, -8, 300, 0, 26, 8]], [2.6, [-32, -14, 270, 0, 16, 8]], [5.2, [-26, 8, 290, 0, 34, 8]]] },
   { title: 'Roll the right side', time: 13, scene: 'roll', need: [['scroll', 1]],
     text: ['Hold the scroll with its hooks pointing down. Set a stick against the slits on the right, with its wheel at the bottom.',
       'Bend the slits around the stick a little at a time. The strips between them are thin, so go slowly.',
@@ -42,9 +42,9 @@ const STEPS = [
   { title: 'Slide in your page', time: 5, scene: 'torah', need: [['page', 1]],
     text: 'Hold the scroll upright. Lower your page in from the top, in front of the blank wood, with the letters facing you. The rolls hold its sides.',
     moves: [['page', .7, 3.8]], views: [[0, [-26, 32, 330, 0, 62, 5]], [4, [-14, 18, 270, 0, 44, 5]]] },
-  { title: 'Add the top wheels and knobs', time: 5.6, scene: 'torah', need: [['wheel', 2], ['knob', 2]],
+  { title: 'Add the top wheels and knobs', time: 6.2, scene: 'torah', need: [['wheel', 2], ['knob', 2]],
     text: 'Slide a wheel onto the top of each stick, then push a turned piece into each notch, crosswise. The wheels keep your page in and the hooks locked.',
-    moves: [['wheelTop', .5, 2.5], ['knob', 2.7, 4.6]], views: [[0, [-24, 34, 310, 0, 60, 5]], [4.8, [-18, 20, 270, 0, 46, 5]]] },
+    moves: [['wheelTop', .5, 2.5], ['knob', 2.6, 5.1]], views: [[0, [-24, 34, 310, 0, 60, 5]], [5.2, [-18, 20, 280, 0, 50, 5]]] },
   { title: 'Set your Torah on the stand', time: 6.5, scene: 'final', need: [],
     text: 'Lower it so both feet go through the notches and the wheels rest on the shelf. To carry it, lift it straight up by both handles.',
     moves: [['onStand', .8, 4.4]], views: [[0, [-34, 20, 430, 0, 85, 0]], [4.6, [-22, 14, 330, 0, 62, 0]]] },
@@ -222,6 +222,10 @@ function values(step, t) {
   for (const { k, i, a, b } of KEYS) v[k] = STEPS[step].scene === 'done' ? 1 : i < step ? 1 : i > step ? 0 : smooth((t - a) / (b - a));
   return v;
 }
+// A turned piece waits beside its stick, clear of the wheel going on, then moves over the end and into its notch.
+function waiting(piece, v, side, y, dir) {
+  piece.position.x = side * 34 * (1 - smooth(v / .55)); piece.position.y = y + dir * 20 * (1 - smooth((v - .55) / .45));
+}
 function pose(step, t) {
   const s = STEPS[step], v = values(step, t), away = (k, d) => (1 - v[k]) * d, scn = s.scene;
   const inStand = scn === 'stand' || scn === 'final' || scn === 'done';
@@ -244,8 +248,8 @@ function pose(step, t) {
     const h = P['handle' + k], stick = scn === 'roll' ? v['stick' + k] : 1;
     h.visible = stick > 0; h.position.z = CZ + (1 - stick) * 75; h.position.x = sgn * CX;
     P['discTop' + k].position.y = W + HP - W - .15 + away('discTop', 48); P['discLow' + k].position.y = W + .15 - away('discLow', 48);
-    P['wheelLow' + k].position.y = -away('wheelLow', 48); P['foot' + k].position.y = -away('foot', 34);
-    P['wheelTop' + k].position.y = W + HP + .3 + away('wheelTop', 48); P['knob' + k].position.y = TOP + away('knob', 34);
+    P['wheelLow' + k].position.y = -away('wheelLow', 48); waiting(P['foot' + k], v.foot, sgn, 0, -1);
+    P['wheelTop' + k].position.y = W + HP + .3 + away('wheelTop', 48); waiting(P['knob' + k], v.knob, sgn, TOP, 1);
     const has = (key, words) => v[key] > 0 || s.moves?.some(m => m[0] === key);
     P['wheelLow' + k].visible = has('wheelLow'); P['foot' + k].visible = has('foot');
     P['wheelTop' + k].visible = has('wheelTop'); P['knob' + k].visible = has('knob');
